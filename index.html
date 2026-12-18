@@ -1,15 +1,198 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Prototipe</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#c4295d">
+  <title>Obinobi · Simulasi booth</title>
+  <link rel="preload" href="obinobi.otf" as="font" type="font/otf" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1 id="judul">Memuat...</h1>
 
-  <script src="script.js"></script>
-  
+<header class="top" id="top">
+  <div class="bar">
+    <div class="brand">
+      <span class="aks brand-aks" aria-hidden="true">ooobi nooobi</span>
+      <b>Obinobi</b>
+    </div>
+    <nav id="nav" aria-label="Menu utama"></nav>
+    <button id="btnReset" class="pill ghost" type="button">↺ Mulai ulang</button>
+  </div>
+  <div class="subnav" id="subnav" hidden></div>
+</header>
+
+<main id="app">
+
+  <!-- LAYAR 1 (Standby) + LAYAR 3 (Cerita Obinobi): satu halaman panjang -->
+  <section class="screen" id="s-awal" data-screen="awal">
+
+    <div class="standby" id="standby">
+      <div class="standby-art" aria-hidden="true">
+        <span class="aks">ooobi</span>
+        <span class="aks">nooobi</span>
+      </div>
+      <div class="standby-text">
+        <h1>Tulis namamu dalam aksara baru Indonesia.</h1>
+        <p class="lead">Aksara Obinobi menulis bahasa Indonesia sesuai pelafalannya.</p>
+        <button class="btn yellow big" type="button" data-go="beranda">Sentuh untuk mulai</button>
+        <button class="btn quiet" type="button" data-go="cerita">Cerita Obinobi <span aria-hidden="true">↓</span></button>
+      </div>
+      <div class="scroll-hint" aria-hidden="true">Gulir untuk membaca cerita ↓</div>
+    </div>
+
+    <article class="cerita" id="cerita">
+      <div class="cerita-text">
+        <p class="eyebrow">Discover</p>
+        <h2>Cerita Obinobi</h2>
+        <p>Obinobi adalah aksara alternatif untuk menulis bahasa Indonesia, disusun mengikuti cara kita melafalkannya.</p>
+        <p>Setiap huruf konsonan dipadukan dengan vokal menjadi satu bentuk suku kata, sehingga tulisan terasa ringkas dan khas.</p>
+        <p>Obinobi bukan pengganti alfabet Latin. Ia ruang bermain untuk melihat bahasa kita dengan cara baru.</p>
+        <div class="chips">
+          <span class="chip on">23 konsonan</span>
+          <span class="chip">8 vokal</span>
+          <span class="chip">Berbasis pelafalan</span>
+        </div>
+        <button class="btn yellow" type="button" data-go="ketik">Coba menulis →</button>
+      </div>
+      <div class="cerita-media">
+        <!-- PLACEHOLDER: foto papan nama (ganti dengan foto asli) -->
+        <div class="ph" role="img" aria-label="Placeholder foto: aksara pada papan nama"><span>FOTO: aksara pada papan nama</span></div>
+        <figure class="word-card">
+          <span class="aks" aria-label="sahabat">sahabat</span>
+          <figcaption>sahabat</figcaption>
+        </figure>
+      </div>
+    </article>
+  </section>
+
+  <!-- LAYAR 2: Beranda -->
+  <section class="screen" id="s-beranda" data-screen="beranda" hidden>
+    <div class="beranda">
+      <div class="beranda-text">
+        <p class="eyebrow">Aksara alternatif untuk bahasa Indonesia</p>
+        <h1>Tulis namamu dalam aksara baru.</h1>
+        <p class="lead">Ketik, pelajari, lalu pasang tulisanmu pada produk yang bisa dibawa pulang.</p>
+        <div class="row">
+          <button class="btn yellow" type="button" data-go="ketik">Tulis namamu →</button>
+          <button class="btn" type="button" data-go="huruf">Pelajari aksara</button>
+          <button class="btn quiet" type="button" data-go="cerita">Cerita Obinobi <span aria-hidden="true">↓</span></button>
+        </div>
+      </div>
+      <figure class="kait">
+        <span class="aks" aria-label="Rani">Rani</span>
+        <figcaption>Contoh: nama "Rani"</figcaption>
+      </figure>
+      <ol class="steps3">
+        <li class="card"><span class="num">1</span><div><h3>Pelajari</h3><p>Lihat huruf dan bunyinya.</p></div></li>
+        <li class="card"><span class="num">2</span><div><h3>Tulis</h3><p>Ketik dengan papan ketik.</p></div></li>
+        <li class="card"><span class="num">3</span><div><h3>Pasang di produk</h3><p>Bawa pulang tulisanmu.</p></div></li>
+      </ol>
+      <p class="fine">Gratis dicoba. Produk dan harga hanya contoh rekaan.</p>
+    </div>
+  </section>
+
+  <!-- LAYAR 4: Character explorer -->
+  <section class="screen" id="s-huruf" data-screen="huruf" hidden>
+    <div class="head-row">
+      <div>
+        <h1>Character explorer</h1>
+        <p class="sub">Ketuk huruf untuk melihat bunyi dan contoh kata.</p>
+      </div>
+      <div class="seg" role="tablist" aria-label="Jenis huruf">
+        <button class="pill" type="button" role="tab" id="tabVokal" data-tab="vokal">Vokal</button>
+        <button class="pill" type="button" role="tab" id="tabKonsonan" data-tab="konsonan">Konsonan</button>
+      </div>
+    </div>
+    <div class="lgrid" id="lgrid"></div>
+    <div class="info" id="linfo" aria-live="polite"></div>
+  </section>
+
+  <!-- LAYAR 5: Detail huruf -->
+  <section class="screen" id="s-detail" data-screen="detail" hidden>
+    <div class="detail" id="detail"></div>
+  </section>
+
+  <!-- LAYAR 6: Tutorial 3 langkah -->
+  <section class="screen" id="s-tutorial" data-screen="tutorial" hidden>
+    <div class="head-row"><div><h1>Cara menulis Obinobi</h1><p class="sub">Tiga langkah, tidak lebih.</p></div></div>
+    <div class="steps-tut">
+      <article class="card tut">
+        <h3><span class="num">1</span> Konsonan, lalu vokal</h3>
+        <p>Ketik konsonan dan vokal tanpa spasi.</p>
+        <div class="demo">
+          <span class="keycap"><span class="aks">k</span><small>k</small></span>
+          <i>+</i>
+          <span class="keycap"><span class="aks">o</span><small>o</small></span>
+          <i>=</i>
+          <span class="result"><span class="aks" aria-label="ko">ko</span></span>
+        </div>
+        <p class="cap">ko</p>
+      </article>
+      <article class="card tut">
+        <h3><span class="num">2</span> Kapital untuk awal nama</h3>
+        <p>Tekan Kapital sebelum satu huruf.</p>
+        <div class="demo">
+          <span class="keycap wide"><span class="aks">kapital</span><small>Kapital</small></span>
+          <i>+</i>
+          <span class="keycap"><span class="aks">r</span><small>r</small></span>
+          <span class="keycap"><span class="aks">a</span><small>a</small></span>
+          <i>=</i>
+          <span class="result"><span class="aks" aria-label="Ra">Ra</span></span>
+        </div>
+        <p class="cap">Ra</p>
+      </article>
+      <article class="card tut">
+        <h3><span class="num">3</span> Spasi antar kata</h3>
+        <p>Beri spasi supaya kata terpisah.</p>
+        <div class="demo">
+          <span class="result"><span class="aks" aria-label="kopi">kopi</span></span>
+          <span class="keycap wide"><span class="aks">spasi</span><small>Spasi</small></span>
+          <span class="result"><span class="aks" aria-label="susu">susu</span></span>
+        </div>
+        <p class="cap">kopi susu</p>
+      </article>
+    </div>
+    <div class="practice">
+      <div>
+        <h3>Coba sekarang</h3>
+        <p>Ketik kata "kopi" pada papan ketik.</p>
+      </div>
+      <div class="goal"><span class="aks" aria-label="kopi">kopi</span><b>kopi</b></div>
+      <button class="btn yellow big" type="button" data-go="ketik" data-practice="kopi">Buka papan ketik →</button>
+    </div>
+  </section>
+
+  <!-- LAYAR 7: Tabel suku kata -->
+  <section class="screen" id="s-tabel" data-screen="tabel" hidden>
+    <div class="head-row">
+      <div><h1>Tabel suku kata</h1><p class="sub">Konsonan × vokal. Ketuk sel untuk melihat cara mengetiknya.</p></div>
+      <div class="seg" role="tablist" aria-label="Bentuk huruf">
+        <button class="pill" type="button" role="tab" id="tabKecil" data-case="kecil">Huruf kecil</button>
+        <button class="pill" type="button" role="tab" id="tabKapital" data-case="kapital">Kapital</button>
+      </div>
+    </div>
+    <div class="tstrip" id="tstrip" aria-live="polite"></div>
+    <div class="twrap" id="twrap" tabindex="0" aria-label="Tabel suku kata, geser untuk konsonan lain"></div>
+    <p class="fine">Geser ke bawah untuk konsonan lain (23 konsonan).</p>
+  </section>
+
+  <!-- Layar 8–18: placeholder sampai tahapnya dibangun -->
+  <section class="screen" id="s-soon" data-screen="soon" hidden>
+    <div class="soon card">
+      <p class="eyebrow" id="soonNo"></p>
+      <h1 id="soonTitle"></h1>
+      <p id="soonStage"></p>
+      <button class="btn yellow" type="button" data-go="beranda">← Kembali ke beranda</button>
+    </div>
+  </section>
+
+</main>
+
+<script src="data.js"></script>
+<script src="script.js"></script>
 </body>
 </html>
