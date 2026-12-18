@@ -1,1 +1,20 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prototipe</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1 id="judul">Memuat...</h1>
 
+  <script>
+    fetch('data.json')
+      .then(res => res.json())
+      .then(data => {
+        document.getElementById('judul').textContent = data.judul;
+      });
+  </script>
+</body>
+</html>
