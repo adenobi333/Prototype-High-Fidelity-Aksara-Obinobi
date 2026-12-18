@@ -11,39 +11,66 @@
   <link rel="preload" href="obinobi.otf" as="font" type="font/otf" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-screen="awal">
 
+<!-- Header: logo (kiri) + ikon tiga garis (kanan). Tersembunyi di standby. -->
 <header class="top" id="top">
-  <div class="bar">
-    <div class="brand">
-      <span class="aks brand-aks" aria-hidden="true">ooobi nooobi</span>
-      <b>Obinobi</b>
-    </div>
-    <nav id="nav" aria-label="Menu utama"></nav>
-    <button id="btnReset" class="pill ghost" type="button">↺ Mulai ulang</button>
-  </div>
-  <div class="subnav" id="subnav" hidden></div>
+  <button class="logo" id="logo" type="button" aria-label="Obinobi, kembali ke awal">
+    <span class="aks brand-aks" aria-hidden="true">ooobi nooobi</span>
+    <b>Obinobi</b>
+  </button>
+  <button class="burger" id="burger" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="drawer">
+    <span class="ico" data-icon="menu"></span>
+  </button>
 </header>
+
+<!-- Panel menu -->
+<div class="scrim" id="menuScrim"></div>
+<aside class="drawer" id="drawer" aria-label="Menu" aria-hidden="true">
+  <div class="drawer-head">
+    <h2>Menu</h2>
+    <button class="close" id="menuClose" type="button" aria-label="Tutup menu"><span class="ico" data-icon="close"></span></button>
+  </div>
+  <ul class="menu" id="menuList"></ul>
+  <button class="mi mute" id="btnMute" type="button" aria-pressed="false">
+    <span class="ico" id="muteIco"></span><span id="muteTxt">Suara: nyala</span>
+  </button>
+</aside>
 
 <main id="app">
 
-  <!-- LAYAR 1 (Standby) + LAYAR 3 (Cerita Obinobi): satu halaman panjang -->
+  <!-- STANDBY → DISCOVER → CERITA: satu halaman digulir -->
   <section class="screen" id="s-awal" data-screen="awal">
+    <div class="awal" id="awal">
+      <div class="pin" id="pin">
+        <div class="bgfield" id="bgfield" aria-hidden="true"></div>
 
-    <div class="standby" id="standby">
-      <div class="standby-art" aria-hidden="true">
-        <span class="aks">ooobi</span>
-        <span class="aks">nooobi</span>
+        <!-- aksara kuning yang berganti-ganti (dekoratif; judul ada di bawah) -->
+        <div class="hero" id="hero" aria-hidden="true">
+          <div class="aks hero-aks" id="heroAks"></div>
+          <div class="hero-latin" id="heroLatin"></div>
+        </div>
+        <span class="aks measure" id="measure" aria-hidden="true"></span>
+
+        <!-- instruksi standby (muncul-hilang) -->
+        <p class="instrA pulse" id="instrA">Tulis namamu dalam aksara baru Indonesia</p>
+
+        <!-- judul Discover -->
+        <div class="dtitle" id="dtitle">
+          <p class="eyebrow">Discover</p>
+          <h1 id="dTitle"></h1>
+          <p class="caption" id="caption" aria-live="polite"></p>
+        </div>
+
+        <div class="cta3" id="cta3"></div>
+
+        <button class="arrow" id="arrow" type="button" aria-label="Gulir ke Discover" data-go="discover">
+          <span class="ico" data-icon="arrow"></span>
+        </button>
       </div>
-      <div class="standby-text">
-        <h1>Tulis namamu dalam aksara baru Indonesia.</h1>
-        <p class="lead">Aksara Obinobi menulis bahasa Indonesia sesuai pelafalannya.</p>
-        <button class="btn yellow big" type="button" data-go="beranda">Sentuh untuk mulai</button>
-        <button class="btn quiet" type="button" data-go="cerita">Cerita Obinobi <span aria-hidden="true">↓</span></button>
-      </div>
-      <div class="scroll-hint" aria-hidden="true">Gulir untuk membaca cerita ↓</div>
     </div>
 
+    <!-- CERITA -->
     <article class="cerita" id="cerita">
       <div class="cerita-text">
         <p class="eyebrow">Discover</p>
@@ -69,128 +96,72 @@
     </article>
   </section>
 
-  <!-- LAYAR 2: Beranda -->
-  <section class="screen" id="s-beranda" data-screen="beranda" hidden>
-    <div class="beranda">
-      <div class="beranda-text">
-        <p class="eyebrow">Aksara alternatif untuk bahasa Indonesia</p>
-        <h1>Tulis namamu dalam aksara baru.</h1>
-        <p class="lead">Ketik, pelajari, lalu pasang tulisanmu pada produk yang bisa dibawa pulang.</p>
-        <div class="row">
-          <button class="btn yellow" type="button" data-go="ketik">Tulis namamu →</button>
-          <button class="btn" type="button" data-go="huruf">Pelajari aksara</button>
-          <button class="btn quiet" type="button" data-go="cerita">Cerita Obinobi <span aria-hidden="true">↓</span></button>
+  <!-- LEARN: satu halaman digulir, tiga bagian -->
+  <section class="screen learn" id="s-learn" data-screen="learn" hidden>
+
+    <div class="lsec" id="l-sistem">
+      <div class="head-row">
+        <div><h1>Sistem tulis</h1><p class="subt">Cara aksara Obinobi disusun. Semua contoh dibuat langsung dari font.</p></div>
+      </div>
+      <div class="rules" id="rules"></div>
+    </div>
+
+    <div class="lsec" id="l-huruf">
+      <div class="head-row">
+        <div><h1>Huruf</h1><p class="subt">Ketuk huruf untuk memilih dan mendengar bunyinya.</p></div>
+        <div class="controls">
+          <div class="seg" role="tablist" aria-label="Jenis huruf">
+            <button class="pill" type="button" role="tab" data-tab="vokal">Vokal</button>
+            <button class="pill" type="button" role="tab" data-tab="konsonan">Konsonan</button>
+          </div>
+          <div class="seg" role="tablist" aria-label="Bentuk huruf">
+            <button class="pill" type="button" role="tab" data-case="kecil">Huruf kecil</button>
+            <button class="pill" type="button" role="tab" data-case="kapital">Kapital</button>
+          </div>
         </div>
       </div>
-      <figure class="kait">
-        <span class="aks" aria-label="Rani">Rani</span>
-        <figcaption>Contoh: nama "Rani"</figcaption>
-      </figure>
-      <ol class="steps3">
-        <li class="card"><span class="num">1</span><div><h3>Pelajari</h3><p>Lihat huruf dan bunyinya.</p></div></li>
-        <li class="card"><span class="num">2</span><div><h3>Tulis</h3><p>Ketik dengan papan ketik.</p></div></li>
-        <li class="card"><span class="num">3</span><div><h3>Pasang di produk</h3><p>Bawa pulang tulisanmu.</p></div></li>
-      </ol>
-      <p class="fine">Gratis dicoba. Produk dan harga hanya contoh rekaan.</p>
+      <div class="lgrid" id="lgrid"></div>
+      <div class="info" id="linfo" aria-live="polite"></div>
     </div>
-  </section>
 
-  <!-- LAYAR 4: Character explorer -->
-  <section class="screen" id="s-huruf" data-screen="huruf" hidden>
-    <div class="head-row">
-      <div>
-        <h1>Character explorer</h1>
-        <p class="sub">Ketuk huruf untuk melihat bunyi dan contoh kata.</p>
-      </div>
-      <div class="seg" role="tablist" aria-label="Jenis huruf">
-        <button class="pill" type="button" role="tab" id="tabVokal" data-tab="vokal">Vokal</button>
-        <button class="pill" type="button" role="tab" id="tabKonsonan" data-tab="konsonan">Konsonan</button>
-      </div>
-    </div>
-    <div class="lgrid" id="lgrid"></div>
-    <div class="info" id="linfo" aria-live="polite"></div>
-  </section>
-
-  <!-- LAYAR 5: Detail huruf -->
-  <section class="screen" id="s-detail" data-screen="detail" hidden>
-    <div class="detail" id="detail"></div>
-  </section>
-
-  <!-- LAYAR 6: Tutorial 3 langkah -->
-  <section class="screen" id="s-tutorial" data-screen="tutorial" hidden>
-    <div class="head-row"><div><h1>Cara menulis Obinobi</h1><p class="sub">Tiga langkah, tidak lebih.</p></div></div>
-    <div class="steps-tut">
-      <article class="card tut">
-        <h3><span class="num">1</span> Konsonan, lalu vokal</h3>
-        <p>Ketik konsonan dan vokal tanpa spasi.</p>
-        <div class="demo">
-          <span class="keycap"><span class="aks">k</span><small>k</small></span>
-          <i>+</i>
-          <span class="keycap"><span class="aks">o</span><small>o</small></span>
-          <i>=</i>
-          <span class="result"><span class="aks" aria-label="ko">ko</span></span>
+    <div class="lsec" id="l-suku">
+      <div class="head-row">
+        <div><h1>Suku kata</h1><p class="subt">Konsonan × vokal. Ketuk sel untuk melihat dan mendengar.</p></div>
+        <div class="controls">
+          <div class="seg" role="tablist" aria-label="Bentuk huruf">
+            <button class="pill" type="button" role="tab" data-case="kecil">Huruf kecil</button>
+            <button class="pill" type="button" role="tab" data-case="kapital">Kapital</button>
+          </div>
         </div>
-        <p class="cap">ko</p>
-      </article>
-      <article class="card tut">
-        <h3><span class="num">2</span> Kapital untuk awal nama</h3>
-        <p>Tekan Kapital sebelum satu huruf.</p>
-        <div class="demo">
-          <span class="keycap wide"><span class="aks">kapital</span><small>Kapital</small></span>
-          <i>+</i>
-          <span class="keycap"><span class="aks">r</span><small>r</small></span>
-          <span class="keycap"><span class="aks">a</span><small>a</small></span>
-          <i>=</i>
-          <span class="result"><span class="aks" aria-label="Ra">Ra</span></span>
-        </div>
-        <p class="cap">Ra</p>
-      </article>
-      <article class="card tut">
-        <h3><span class="num">3</span> Spasi antar kata</h3>
-        <p>Beri spasi supaya kata terpisah.</p>
-        <div class="demo">
-          <span class="result"><span class="aks" aria-label="kopi">kopi</span></span>
-          <span class="keycap wide"><span class="aks">spasi</span><small>Spasi</small></span>
-          <span class="result"><span class="aks" aria-label="susu">susu</span></span>
-        </div>
-        <p class="cap">kopi susu</p>
-      </article>
-    </div>
-    <div class="practice">
-      <div>
-        <h3>Coba sekarang</h3>
-        <p>Ketik kata "kopi" pada papan ketik.</p>
       </div>
-      <div class="goal"><span class="aks" aria-label="kopi">kopi</span><b>kopi</b></div>
-      <button class="btn yellow big" type="button" data-go="ketik" data-practice="kopi">Buka papan ketik →</button>
+      <div class="twrap" id="twrap" tabindex="0" aria-label="Tabel suku kata, geser untuk konsonan lain"></div>
     </div>
   </section>
 
-  <!-- LAYAR 7: Tabel suku kata -->
-  <section class="screen" id="s-tabel" data-screen="tabel" hidden>
-    <div class="head-row">
-      <div><h1>Tabel suku kata</h1><p class="sub">Konsonan × vokal. Ketuk sel untuk melihat cara mengetiknya.</p></div>
-      <div class="seg" role="tablist" aria-label="Bentuk huruf">
-        <button class="pill" type="button" role="tab" id="tabKecil" data-case="kecil">Huruf kecil</button>
-        <button class="pill" type="button" role="tab" id="tabKapital" data-case="kapital">Kapital</button>
-      </div>
-    </div>
-    <div class="tstrip" id="tstrip" aria-live="polite"></div>
-    <div class="twrap" id="twrap" tabindex="0" aria-label="Tabel suku kata, geser untuk konsonan lain"></div>
-    <p class="fine">Geser ke bawah untuk konsonan lain (23 konsonan).</p>
-  </section>
-
-  <!-- Layar 8–18: placeholder sampai tahapnya dibangun -->
+  <!-- Layar yang dibangun di tahap berikutnya -->
   <section class="screen" id="s-soon" data-screen="soon" hidden>
     <div class="soon card">
       <p class="eyebrow" id="soonNo"></p>
-      <h1 id="soonTitle"></h1>
-      <p id="soonStage"></p>
-      <button class="btn yellow" type="button" data-go="beranda">← Kembali ke beranda</button>
+      <h1>Tahap berikutnya</h1>
+      <p id="soonText"></p>
+      <button class="btn yellow" type="button" data-go="discover">← Kembali ke Discover</button>
     </div>
   </section>
 
 </main>
+
+<!-- Lembar detail huruf (naik dari bawah di atas eksplorer) -->
+<div class="sheet-scrim" id="sheetScrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Detail huruf" aria-hidden="true">
+  <div class="sheet-head" id="sheetHead">
+    <span class="sheet-grip" aria-hidden="true"></span>
+    <button class="nav prev" id="sheetPrev" type="button" aria-label="Huruf sebelumnya"><span class="ico" data-icon="chevron"></span></button>
+    <span class="ttl" id="sheetTtl"></span>
+    <button class="nav next" id="sheetNext" type="button" aria-label="Huruf berikutnya"><span class="ico" data-icon="chevron"></span></button>
+    <button class="close" id="sheetClose" type="button" aria-label="Tutup detail"><span class="ico" data-icon="close"></span></button>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+</div>
 
 <script src="data.js"></script>
 <script src="script.js"></script>
