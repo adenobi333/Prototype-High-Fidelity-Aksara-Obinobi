@@ -83,7 +83,7 @@
           <span class="chip">8 vokal</span>
           <span class="chip">Berbasis pelafalan</span>
         </div>
-        <button class="btn yellow" type="button" data-go="ketik">Coba menulis →</button>
+        <button class="btn yellow" type="button" data-go="create">Coba menulis →</button>
       </div>
       <div class="cerita-media">
         <!-- PLACEHOLDER: foto papan nama (ganti dengan foto asli) -->
@@ -138,6 +138,85 @@
     </div>
   </section>
 
+  <!-- CREATE: layar 8 (papan ketik), 9 (pilih gaya), 10 (hasil) -->
+  <section class="screen create" id="s-create" data-screen="create" hidden>
+
+    <!-- LAYAR 8 -->
+    <div class="cv kbview" id="v-kb">
+      <button class="helpbar" id="helpToggle" type="button" aria-expanded="false" aria-controls="guide">
+        <span>Bantuan</span><span class="ico" data-icon="chevron"></span>
+      </button>
+      <aside class="guide" id="guide" aria-label="Panduan">
+        <h2>Panduan</h2>
+        <h3>Cara memakai papan ketik</h3>
+        <ol class="steps">
+          <li>Ketik konsonan, lalu vokal tanpa spasi.</li>
+          <li>Kapital untuk satu huruf awal.</li>
+          <li>Spasi antar kata. Untuk è, ê, ô pakai tombol khusus.</li>
+        </ol>
+        <p class="eyebrow dark">Contoh</p>
+        <div class="gex"><span class="aks" aria-hidden="true">kopi</span><span class="dots">k·o·p·i</span></div>
+        <p class="eyebrow dark">Coba sekarang: ketik kopi</p>
+        <ol class="prac" id="prac"></ol>
+        <button class="linkbtn" type="button" data-go="suku-kata">Lihat tabel suku kata</button>
+        <p class="fine">Panduan di kiri: tangan kanan bebas.</p>
+      </aside>
+
+      <div class="kbmain">
+        <div class="monitor" id="monitor">
+          <button class="mon-clear" id="monClear" type="button">Hapus semua</button>
+          <div class="mon-aks" id="monAks" aria-hidden="true"></div>
+          <div class="mon-latin" id="monLatin" aria-live="polite"></div>
+          <p class="mon-note" id="monNote" hidden>Batas 40 karakter tercapai. Hapus untuk menambah.</p>
+        </div>
+        <div class="kbd" id="kbd">
+          <div class="kbub" id="kbub" aria-hidden="true"></div>
+          <div id="kbRows" role="group" aria-label="Papan ketik aksara"></div>
+        </div>
+        <div class="sugbar">
+          <span class="lbl">Saran kata</span>
+          <div class="sugs" id="sugs"></div>
+          <button class="btn yellow gostyle" id="toStyle" type="button" disabled>Pilih gaya →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LAYAR 9 -->
+    <div class="cv styleview" id="v-style" hidden>
+      <div class="stage"><div class="card3x2" id="stPreview"></div><p class="cap">Pratinjau</p></div>
+      <div class="ctrls">
+        <p class="eyebrow">Tata letak</p>
+        <div class="opts3" id="optLayout"></div>
+        <p class="eyebrow">Ukuran</p>
+        <div class="sizebar"><input type="range" id="sizeRange" min="30" max="100" step="1" value="70" aria-label="Ukuran tulisan"><output id="sizeOut">70%</output></div>
+        <p class="eyebrow">Latar</p>
+        <div class="opts3" id="optBg"></div>
+        <div class="row2">
+          <button class="btn" id="backEdit" type="button">← Ubah tulisan</button>
+          <button class="btn yellow" id="toResult" type="button">Selesai →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LAYAR 10 -->
+    <div class="cv resultview" id="v-result" hidden>
+      <div class="stage"><div class="card3x2 framed" id="rsPreview"></div><p class="cap">Pratinjau hasil · PNG 2400 px</p></div>
+      <div class="ctrls">
+        <h1>Tulisanmu sudah jadi.</h1>
+        <button class="btn yellow big" id="btnPng" type="button">Unduh PNG</button>
+        <button class="btn" id="btnSave" type="button">Simpan ke galeri karya</button>
+        <div class="qrbox">
+          <div class="qr" id="qr" role="img" aria-label="Kode QR simulasi"></div>
+          <div><b>Kirim ke ponsel</b><p>Pindai kode ini dengan kamera ponselmu untuk membawa hasilnya.</p><p class="fine">QR hanya simulasi (berisi alamat prototipe).</p></div>
+        </div>
+        <button class="btn big" type="button" data-go="katalog">Pasang di produk →</button>
+        <p class="fine">Hasil unduhan untuk penggunaan personal. Penggunaan di luar layanan memerlukan lisensi.</p>
+        <button class="linkbtn" type="button" data-go="lisensi">Lihat aturan lisensi</button>
+        <p class="msg" id="pngMsg" role="status" hidden></p>
+      </div>
+    </div>
+  </section>
+
   <!-- Layar yang dibangun di tahap berikutnya -->
   <section class="screen" id="s-soon" data-screen="soon" hidden>
     <div class="soon card">
@@ -162,6 +241,18 @@
   </div>
   <div class="sheet-body" id="sheetBody"></div>
 </div>
+
+<!-- PNG hasil ekspor -->
+<div class="sheet-scrim" id="pngScrim"></div>
+<div class="pngmodal" id="pngModal" role="dialog" aria-modal="true" aria-label="Hasil PNG" aria-hidden="true">
+  <div class="pm-head"><b>PNG siap disimpan</b><button class="close" id="pngClose" type="button" aria-label="Tutup"><span class="ico" data-icon="close"></span></button></div>
+  <img id="pngImg" alt="Hasil tulisan Obinobi (PNG)">
+  <div class="pm-foot">
+    <a class="btn yellow" id="pngSave" download="obinobi.png" role="button" data-nodelay>Simpan PNG</a>
+    <p class="fine">Di iPad: bila tidak terunduh, tahan gambar lalu pilih Simpan ke Foto.</p>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastTxt"></span><button class="linkbtn" id="toastLink" type="button" data-go="galeri">Lihat galeri</button></div>
 
 <script src="data.js"></script>
 <script src="script.js"></script>

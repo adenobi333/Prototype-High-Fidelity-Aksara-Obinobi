@@ -23,6 +23,7 @@ function el(tag, props, ...kids) {
     if (v == null || v === false) continue;
     if (k === 'class') n.className = v;
     else if (k === 'text') n.textContent = v;
+    else if (k === 'html') n.innerHTML = v;
     else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
     else n.setAttribute(k, v === true ? '' : v);
   }
@@ -46,7 +47,8 @@ const ALL = [
 const findLetter = id => ALL.find(l => l.typed === id);
 
 /* ---------- state (memori saja) ---------- */
-const fresh = () => ({ tab: 'vokal', cs: 'kecil', letter: 'a', cell: null });
+const fresh = () => ({ tab: 'vokal', cs: 'kecil', letter: 'a', cell: null,
+  create: { tokens: [], cap: false, num: false, practice: false, style: { ...D.STYLE_DEFAULT }, gallery: [], savedKey: '' } });
 let S = fresh();
 const cased = t => (S.cs === 'kapital' ? cap(t) : t);
 
@@ -233,6 +235,7 @@ function closeMenu() {
 function stageOf(r) {
   if (AWAL[r.name]) return 'discover';
   if (LEARN[r.name]) return 'learn';
+  if (r.name === 'create') return 'create';
   return (D.SOON[r.name] || {}).stage || 'discover';
 }
 function paintMenu(r) {
@@ -263,10 +266,12 @@ function readVH() {
 }
 function measureHero() {
   const m = $('#measure');
-  let max = 0;
-  G.wmap = {};
-  [...new Set(D.STANDBY_SEQ)].forEach(s => { m.textContent = s; const w = m.getBoundingClientRect().width; G.wmap[s] = w; max = Math.max(max, w); });
-  G.m100 = max || 400;
+  G.hm = {};
+  [...new Set(D.STANDBY_SEQ)].forEach(t => {
+    const ls = t.split('\n'); let w = 0;
+    ls.forEach(l => { m.textContent = l; w = Math.max(w, m.getBoundingClientRect().width); });
+    G.hm[t] = { n: ls.length, w100: w || 400 };
+  });
 }
 function layoutAwal() {
   const awal = $('#awal');
@@ -276,18 +281,27 @@ function layoutAwal() {
   $$('.snap', awal).forEach(n => n.remove());
   [0, G.T, G.T + G.P, G.T + 2 * G.P].forEach(k => awal.append(el('i', { class: 'snap', style: `top:${Math.round(k * G.vh)}px` })));
   if (!heroReady) return;
-  // ukuran hero kuning
+  // ukuran hero kuning, per item (1 baris: besar; 2 baris "Ôbi / nôbi": sedikit lebih kecil)
   G.land = G.vw > G.vh * 1.05;
-  const F = Math.max(60, Math.min(.74 * G.vw / G.m100 * 100, .27 * G.vh, 300));
-  G.F = F;
+  const PAD = .22, LH1 = 1.65, LH2 = 1.3, INK_BOT = .118;       // PAD = ruang atas untuk mahkota vokal (puncak tinta ±0.93em)
+  G.latinPx = clamp(G.vh * .045, 20, 40);
+  G.items = {}; let Wb = 0, Hb = 0;
+  Object.keys(G.hm).forEach(t => {
+    const m = G.hm[t], n = m.n, lh = n > 1 ? LH2 : LH1;
+    const F = Math.max(50, Math.min(n > 1 ? .22 * G.vh : .34 * G.vh, .78 * G.vw / m.w100 * 100, 340));
+    const w = Math.ceil(m.w100 * F / 100) + 6;
+    const h = (PAD + n * lh) * F;
+    const gap = h - (PAD + (n - 1) * lh + (lh - 1) / 2 + .75 + INK_BOT) * F;       // ruang kosong di bawah tinta baris terakhir
+    G.items[t] = { F, lh, w, h, gap, n };
+    Wb = Math.max(Wb, w, 200); Hb = Math.max(Hb, h - gap + 12 + G.latinPx * 1.25);
+  });
   const hero = $('#hero');
-  G.W = Math.ceil(G.m100 * F / 100) + 6;
-  hero.style.width = G.W + 'px';
-  $('#heroAks').style.fontSize = F + 'px';
-  $('#heroLatin').style.fontSize = Math.max(20, F * .2) + 'px';
-  G.H = hero.offsetHeight;
+  G.W = Wb; G.H = Math.ceil(Hb);
+  hero.style.width = G.W + 'px'; hero.style.height = G.H + 'px';
+  applyHeroItem(heroCur);
   const tw = G.land ? .40 * G.vw : .80 * G.vw;
-  G.sD = Math.min(1, tw / G.W);
+  G.sD = Math.min(1, tw / G.W, (G.land ? .66 : .5) * G.vh / G.H);
+  buildBg();
   // judul Discover
   const dt = $('#dtitle');
   dt.style.top = (G.land ? Math.max(G.hh + 16, G.vh * .2) : G.hh + 18) + 'px';
@@ -309,37 +323,71 @@ function mulberry32(a) {
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 function buildBg() {
-  const rnd = mulberry32(20261218), f = $('#bgfield'); f.innerHTML = '';
+  const f = $('#bgfield'); f.innerHTML = '';
+  const { vw, vh } = G, vmin = Math.min(vw, vh);
+  const M = Math.round(clamp(vmin * .05, 24, 56));
+  const layer = el('div', { class: 'bgdrift', style: `--m:${M}px` }); f.append(layer);
+  const rnd = mulberry32(20261218), R = (a, b) => a + rnd() * (b - a);
+  const pick = a => a[Math.floor(rnd() * a.length)];
   const cons = D.CONSONANTS.map(c => c.typed).filter(t => t !== 'q');
   const vows = ['a', 'i', 'u', 'e', 'o', 'a', 'i', 'u', 'eee', 'euu', 'ooo'];
-  const pick = a => a[Math.floor(rnd() * a.length)];
-  const R = (a, b) => a + rnd() * (b - a);
-  for (let i = 0; i < 44; i++) {
-    let t = pick(cons) + pick(vows); if (rnd() < .25) t = cap(t);
-    const d = R(80, 160);
-    const n = aks(t, 'bgg');
-    n.style.cssText = `--x:${R(-4, 104).toFixed(1)}%;--y:${R(-4, 104).toFixed(1)}%;--s:${R(14, 44).toFixed(1)};--r:${R(-40, 40).toFixed(1)}deg;` +
-      `--a:${R(.1, .24).toFixed(2)};--d:${d.toFixed(0)}s;--dl:-${R(0, d).toFixed(0)}s;` +
-      `--dx:${R(-60, 60).toFixed(0)}px;--dy:${R(-50, 50).toFixed(0)}px;--dr:${R(-10, 10).toFixed(1)}deg`;
-    f.append(n);
-  }
+
+  // zona kosong (koordinat layar): aksara kuning + Latin, serta instruksi + panah di bawah
+  const padK = .8 * M + .012 * vmin;
+  const keep = [
+    { x0: vw / 2 - G.W * .46, x1: vw / 2 + G.W * .46, y0: vh * .4 - G.H * .47, y1: vh * .4 + G.H * .47 },
+    { x0: vw / 2 - Math.min(vw * .43, 380), x1: vw / 2 + Math.min(vw * .43, 380), y0: vh - 230, y1: vh }
+  ];
+  const clearOfKeep = (x, y, r) => keep.every(k => {
+    const dx = Math.max(k.x0 - x, 0, x - k.x1), dy = Math.max(k.y0 - y, 0, y - k.y1);
+    return Math.hypot(dx, dy) > r + padK;
+  });
+
+  // ukuran dari besar ke kecil; lempar dart; tolak bila menyentuh tetangga (jarak ≥ 10% ukuran aksara)
+  const sizes = Array.from({ length: 240 }, () => vmin * R(.08, .42)).sort((a, b) => b - a);
+  const placed = [], ex = .08 * vmin;
+  sizes.forEach(s => {
+    let form = pick(cons) + pick(vows); if (rnd() < .25) form = cap(form);
+    const ink = D.BG_INK[form]; if (!ink) return;
+    const rad = ink[3] * s;
+    for (let t = 0; t < 200; t++) {
+      const x = R(-ex - M, vw + ex + M), y = R(-ex - M, vh + ex + M);          // pusat tinta, koordinat layar
+      if (!clearOfKeep(x, y, rad)) continue;
+      if (placed.some(p => Math.hypot(p.x - x, p.y - y) < p.rad + rad + .10 * Math.max(p.s, s))) continue;
+      placed.push({ x, y, rad, s });
+      const n = aks(form, 'bgg');
+      const d = R(40, 90), fx = x + M, fy = y + M;                                  // koordinat lapisan (lapisan mulai di -M)
+      n.style.cssText = `--s:${s.toFixed(1)}px;--adv:${ink[0]};--ox:${ink[1]};--oy:${ink[2]};` +
+        `--tx:${(fx - (ink[1] * s + ink[0] * s / 2)).toFixed(1)}px;--ty:${(fy - (ink[2] * s + s / 2)).toFixed(1)}px;` +
+        `--r:${R(-35, 35).toFixed(1)}deg;--sw:${R(1.5, 3.5).toFixed(1)}deg;--d:${d.toFixed(0)}s;--dl:-${R(0, d).toFixed(0)}s`;
+      layer.append(n);
+      break;
+    }
+  });
+  G.bgPlaced = placed;
 }
 
 /* Aksara kuning berganti: ketikan per tombol */
-let seqI = 0;
-const UNIT = /Eee|Euu|Ooo|eee|euu|ooo|kh|ng|ny|sy|Kh|Ng|Ny|Sy|[\s\S]/g;
+let seqI = 0, heroCur = D.STANDBY_SEQ[0];
+const UNIT = /\n?(?:Eee|Euu|Ooo|eee|euu|ooo|kh|ng|ny|sy|Kh|Ng|Ny|Sy|[\s\S])/g;
+function applyHeroItem(t) {
+  const it = G.items && G.items[t]; if (!it) return;
+  const a = $('#heroAks'), l = $('#heroLatin');
+  a.style.fontSize = it.F + 'px'; a.style.lineHeight = it.lh; a.style.width = it.w + 'px';
+  l.style.fontSize = G.latinPx + 'px'; l.style.marginTop = (12 - it.gap) + 'px';
+}
 async function heroLoop() {
   const hA = $('#heroAks'), hL = $('#heroLatin');
   while (true) {
     if (screen !== 'awal' || document.hidden) { await sleep(400); continue; }
     const s = D.STANDBY_SEQ[seqI++ % D.STANDBY_SEQ.length];
+    heroCur = s; applyHeroItem(s);
     const u = s.match(UNIT);
-    hA.style.width = Math.ceil((G.wmap[s] || G.m100) * G.F / 100 + 4) + 'px';
     hA.textContent = ''; hL.textContent = '';
     await sleep(260);
     for (let k = 1; k <= u.length; k++) {
       const pre = u.slice(0, k).join('');
-      hA.textContent = pre; hL.textContent = cap(latin(pre));
+      hA.textContent = pre; hL.textContent = cap(latin(pre.replace(/\n/g, '')));
       await sleep(190);
     }
     await sleep(1150);
@@ -372,8 +420,8 @@ function frame() {
 
   // latar acak keluar bersama halaman
   const bg = $('#bgfield');
-  if (p >= 1) bg.style.visibility = 'hidden';
-  else { bg.style.visibility = ''; bg.style.opacity = 1 - clamp(p * 1.15); bg.style.transform = `translate3d(0,${(-y * .9).toFixed(1)}px,0)`; }
+  if (y > vh + 120) bg.style.visibility = 'hidden';
+  else { bg.style.visibility = ''; bg.style.transform = `translate3d(0,${(-y).toFixed(1)}px,0)`; }   // solid, ikut keluar bersama halaman
 
   // hero kuning
   const cx = lerp(vw / 2, G.land ? vw * .73 : vw / 2, e);
@@ -601,14 +649,15 @@ function renderLearn() { buildRules(); paintSegs(); renderHuruf(); renderSuku();
    ========================================================================== */
 const AWAL = { standby: 1, discover: 1, cerita: 1 };
 const LEARN = { 'sistem-tulis': 'l-sistem', huruf: 'l-huruf', 'suku-kata': 'l-suku' };
-const ALIAS = { beranda: 'discover', tutorial: 'sistem-tulis', tabel: 'suku-kata', learn: 'sistem-tulis', create: 'ketik', shop: 'katalog' };
+const ALIAS = { beranda: 'discover', tutorial: 'sistem-tulis', tabel: 'suku-kata', learn: 'sistem-tulis', ketik: 'create', shop: 'katalog' };
 let cur = { name: '', arg: '' };
 
 function parse() {
   const h = location.hash.replace(/^#\/?/, '');
   let [name, arg] = h.split('/');
   name = ALIAS[name] || name || 'standby';
-  if (!AWAL[name] && !LEARN[name] && !D.SOON[name]) name = 'standby';
+  if (name === 'gaya' || name === 'hasil') { arg = name; name = 'create'; }
+  if (!AWAL[name] && !LEARN[name] && !D.SOON[name] && name !== 'create') name = 'standby';
   return { name, arg: arg ? decodeURIComponent(arg) : '' };
 }
 function go(name, arg) {
@@ -621,6 +670,7 @@ function showScreen(sc) {
   document.body.dataset.screen = sc;
   $('#s-awal').hidden = sc !== 'awal';
   $('#s-learn').hidden = sc !== 'learn';
+  $('#s-create').hidden = sc !== 'create';
   $('#s-soon').hidden = sc !== 'soon';
   snapSet(sc === 'awal' || sc === 'learn');
   const top = $('#top');
@@ -632,7 +682,7 @@ function route() {
   const r = parse(), prev = cur; cur = r;
   paintMenu(r);
   closeMenu();
-  const sc = AWAL[r.name] ? 'awal' : LEARN[r.name] ? 'learn' : 'soon';
+  const sc = AWAL[r.name] ? 'awal' : LEARN[r.name] ? 'learn' : r.name === 'create' ? 'create' : 'soon';
   const changed = showScreen(sc);
   if (changed) window.scrollTo(0, 0);
 
@@ -657,6 +707,11 @@ function route() {
       const y = target.getBoundingClientRect().top + window.scrollY - G.hh;
       scrollToY(y, changed);
     }
+  } else if (sc === 'create') {
+    closeSheet(); closePng();
+    if (createView() !== 'kb' && !hasText()) { location.replace('#/create'); return; }
+    renderCreate();
+    window.scrollTo(0, 0);
   } else {
     closeSheet();
     const s = D.SOON[r.name];
@@ -664,6 +719,486 @@ function route() {
     $('#soonText').textContent = `${s.title} dibangun di tahap berikutnya.`;
     window.scrollTo(0, 0);
   }
+}
+
+/* ==========================================================================
+   CREATE — layar 8 (papan ketik), 9 (pilih gaya), 10 (hasil + ekspor PNG)
+   ========================================================================== */
+const VOWS = new Set(['a', 'i', 'u', 'o', 'e', 'eee', 'euu', 'ooo']);
+const CONS = new Set([...D.CONSONANTS.map(c => c.typed), 'x', 'v']);
+const tokStr = k => (k.c ? cap(k.t) : k.t);
+const typedOf = ts => ts.map(tokStr).join('');
+const latinOf = ts => latin(typedOf(ts));
+const lenOf = ts => Array.from(latinOf(ts)).length;
+const hasText = () => S.create.tokens.some(k => k.t !== ' ');
+const soundKey = k => k.replace(/^x/, 'kh').replace(/^v/, 'f');
+
+/* Mengubah kata Latin (è ê ô ʔ, ng ny kh sy) menjadi token. Satu tekanan tombol = satu token. */
+function parseLatin(w) {
+  const out = [], s = w.normalize('NFC'); let i = 0;
+  while (i < s.length) {
+    const ch = s[i], lo = ch.toLowerCase(), r = s.slice(i).toLowerCase();
+    const up = ch !== lo && ch === ch.toUpperCase();
+    let t = lo, len = 1;
+    if (r.startsWith('eee') || r.startsWith('euu') || r.startsWith('ooo')) { t = r.slice(0, 3); len = 3; }
+    else if (lo === 'è') t = 'eee'; else if (lo === 'ê') t = 'euu'; else if (lo === 'ô') t = 'ooo';
+    else if (lo === 'ʔ') t = 'q';
+    else if (/^(kh|ng|ny|sy)/.test(r)) { t = r.slice(0, 2); len = 2; }
+    out.push({ t, c: up });
+    i += len;
+  }
+  return out;
+}
+const WORD_TOKS = D.WORDS.map(w => ({ w, toks: parseLatin(w) }));
+
+/* ---------- papan ketik ---------- */
+let kbBuilt = false, bubT = 0, bubAt = 0, repT = 0, repI = 0;
+const lblOf = d => (d.t === 'q' ? 'ʔ' : d.lat);
+function mkKey(o) {
+  const kids = [aks(o.aks || '', 'ka')];
+  if (o.lat) kids.push(el('small', {}, o.short ? [el('span', { class: 'lf' }, o.lat), el('span', { class: 'ls' }, o.short)] : o.lat));
+  if (o.big) { kids.length = 0; kids.push(el('b', {}, o.big), o.lat && el('small', {}, o.lat)); }
+  return el('button', { class: 'key ' + (o.cls || ''), type: 'button', 'data-nodelay': '', 'data-k': o.k, 'data-t': o.t || '', 'data-bl': o.bl || '', 'aria-label': o.label || o.lat || o.aks }, kids);
+}
+function buildKb() {
+  const rows = $('#kbRows'); rows.innerHTML = '';
+  const abc = el('div', { class: 'rows-abc' }), num = el('div', { class: 'rows-num', hidden: true });
+  D.KEYS.forEach((r, ri) => {
+    abc.append(el('div', { class: 'krow' + (ri === 3 ? ' pad8' : '') }, r.map(d => {
+      const vow = VOWS.has(d.t), lat = lblOf(d), sh = d.t === 'q' ? 'ʔ' : (d.lat.split(' ')[0]);
+      const sh2 = d.t === 'euu' ? 'ê' : d.t === 'eee' ? 'è' : d.t === 'ooo' ? 'ô' : sh;
+      return mkKey({ k: 'tok', t: d.t, aks: d.t, bl: latin(d.t), lat: d.t === 'q' ? 'ʔ glotal' : d.lat, short: sh2, cls: vow ? 'vow' : '', label: d.lat });
+    })));
+  });
+  abc.append(el('div', { class: 'krow last' },
+    mkKey({ k: 'cap', aks: 'Kapital', bl: 'Kapital', lat: 'Kapital', cls: 'ctl wide cap' }),
+    mkKey({ k: 'num', big: '123', bl: 'Angka & tanda', lat: '123 · angka & tanda', cls: 'ctl mid', label: 'Angka dan tanda baca' }),
+    mkKey({ k: 'space', aks: 'Spasi', bl: 'Spasi', lat: 'Spasi', cls: 'ctl' }),
+    mkKey({ k: 'del', aks: 'Hapus', bl: 'Hapus', lat: 'Hapus', cls: 'ctl wide' })));
+  D.KEYS_NUM.forEach(r => num.append(el('div', { class: 'krow' }, r.map(ch =>
+    mkKey({ k: 'tok', t: ch, aks: ch, bl: ch, lat: ch, cls: 'num', label: ch })))));
+  num.append(el('div', { class: 'krow last' },
+    mkKey({ k: 'abc', big: 'ABC', bl: 'Huruf', lat: 'kembali ke huruf', cls: 'ctl mid', label: 'Kembali ke huruf' }),
+    mkKey({ k: 'space', aks: 'Spasi', bl: 'Spasi', lat: 'Spasi', cls: 'ctl' }),
+    mkKey({ k: 'del', aks: 'Hapus', bl: 'Hapus', lat: 'Hapus', cls: 'ctl wide' })));
+  rows.append(abc, num);
+  kbBuilt = true;
+}
+function paintKeys() {
+  const C = S.create, full = lenOf(C.tokens) >= D.MAXLEN;
+  $('.rows-abc').hidden = C.num; $('.rows-num').hidden = !C.num;
+  $$('#kbRows .key').forEach(k => {
+    const t = k.dataset.t, kind = k.dataset.k;
+    if (kind === 'tok' && /^[a-z]+$/.test(t)) { k.querySelector('.aks').textContent = C.cap ? cap(t) : t; k.dataset.bl = latin(C.cap ? cap(t) : t); }
+    else if (kind === 'tok') k.querySelector('.aks').textContent = t;
+    if (kind === 'cap') { k.classList.toggle('on', C.cap); k.setAttribute('aria-pressed', C.cap ? 'true' : 'false'); }
+    k.classList.toggle('dim', full && (kind === 'tok' || kind === 'space'));
+    k.classList.toggle('hint', false);
+  });
+}
+function showBubble(k) {
+  const bub = $('#kbub'), a0 = k.querySelector('.aks'), b0 = k.querySelector('b'), f = { isAks: !!a0, aks: a0 ? a0.textContent : (b0 ? b0.textContent : ''), lat: k.dataset.bl || '' }, kd = $('#kbd').getBoundingClientRect(), r = k.getBoundingClientRect();
+  bub.innerHTML = '';
+  bub.append(f.isAks ? aks(f.aks) : el('b', { style: 'font-size:1.8em;line-height:1.6' }, f.aks), el('b', {}, f.lat));
+  const bw = bub.offsetWidth || 90;
+  let x = r.left - kd.left + r.width / 2;
+  x = clamp(x, bw / 2 + 2, kd.width - bw / 2 - 2);
+  bub.style.left = x + 'px'; bub.style.top = (r.top - kd.top - 6) + 'px';
+  clearTimeout(bubT); bub.classList.add('on'); bubAt = performance.now();
+}
+function hideBubble() {
+  clearTimeout(bubT);
+  bubT = setTimeout(() => $('#kbub').classList.remove('on'), Math.max(0, 140 - (performance.now() - bubAt)));
+}
+
+/* ---------- aksi ---------- */
+function addToken(t, up) {
+  const C = S.create;
+  if (lenOf(C.tokens) >= D.MAXLEN) return false;
+  const isLetter = /^[a-z]+$/.test(t);
+  const tok = { t, c: isLetter && (C.cap || !!up) };
+  C.tokens.push(tok);
+  if (lenOf(C.tokens) > D.MAXLEN) { C.tokens.pop(); return false; }
+  if (isLetter && C.cap) C.cap = false;
+  const prev = C.tokens[C.tokens.length - 2];
+  if (VOWS.has(t) && prev && CONS.has(prev.t)) playSound(soundKey((prev.t + t).toLowerCase()));      // suku kata selesai
+  refreshKb(true);
+  return true;
+}
+function delToken() { const C = S.create; if (C.tokens.length) { C.tokens.pop(); refreshKb(false); } }
+function clearAll() { const C = S.create; C.tokens = []; C.cap = false; refreshKb(false); }
+function keyAction(k) {
+  const C = S.create;
+  switch (k.dataset.k) {
+    case 'tok': return addToken(k.dataset.t);
+    case 'space': { if (lenOf(C.tokens) < D.MAXLEN && C.tokens.length && C.tokens[C.tokens.length - 1].t !== ' ') addToken(' '); return; }
+    case 'cap': C.cap = !C.cap; return paintKeys();
+    case 'num': C.num = true; return paintKeys();
+    case 'abc': C.num = false; return paintKeys();
+    case 'del': return delToken();
+  }
+}
+
+/* ---------- monitor ---------- */
+function fitMonitor() {
+  const box = $('#monAks'), a = box.firstChild;
+  if (!a || screen !== 'create') return;
+  const W = box.clientWidth, H = box.clientHeight;
+  let lo = 14, hi = Math.min(190, H / 1.25);
+  for (let i = 0; i < 11; i++) {
+    const mid = (lo + hi) / 2; a.style.fontSize = mid + 'px';
+    if (a.scrollWidth <= W + 1 && a.offsetHeight <= H + 2) lo = mid; else hi = mid;
+  }
+  a.style.fontSize = lo + 'px';
+}
+function renderMonitor(pulse) {
+  const C = S.create, ak = $('#monAks'), la = $('#monLatin');
+  ak.innerHTML = '';
+  const typed = typedOf(C.tokens);
+  if (typed) ak.append(aks(typed));
+  la.innerHTML = '';
+  if (!C.tokens.length) la.append(el('span', { class: 'ph' }, 'Ketik di sini…'));
+  else {
+    const full = latinOf(C.tokens), pre = latinOf(C.tokens.slice(0, -1));
+    if (full.startsWith(pre) && pre.length < full.length) la.append(pre, el('span', { class: 'nw' }, full.slice(pre.length)));
+    else la.append(full);
+  }
+  la.append(el('span', { class: 'cur' }));
+  $('#monNote').hidden = lenOf(C.tokens) < D.MAXLEN;
+  fitMonitor();
+  if (pulse) { ak.classList.remove('pulse'); void ak.offsetWidth; ak.classList.add('pulse'); }
+}
+
+/* ---------- saran kata ---------- */
+function currentWord() {
+  const ts = S.create.tokens; let i = ts.length;
+  while (i > 0 && ts[i - 1].t !== ' ') i--;
+  return { start: i, toks: ts.slice(i) };
+}
+function renderSugs() {
+  const C = S.create, cw = currentWord(), box = $('#sugs'); box.innerHTML = '';
+  const pre = cw.toks.map(k => k.t).join('');
+  let list;
+  if (!pre) list = D.SUGGEST_DEFAULT.map(w => WORD_TOKS.find(x => x.w === w) || { w, toks: parseLatin(w) });
+  else list = WORD_TOKS.filter(x => { const wt = x.toks.map(k => k.t).join(''); return wt.startsWith(pre) && wt !== pre; });
+  list.slice(0, 3).forEach(x => {
+    const toks = x.toks.map((k, i) => ({ t: k.t, c: i === 0 && cw.toks.length ? cw.toks[0].c : k.c }));
+    const typed = typedOf(toks), after = [...C.tokens.slice(0, cw.start), ...toks, { t: ' ', c: false }];
+    const bad = lenOf(after) > D.MAXLEN;
+    box.append(el('button', { class: 'sug', type: 'button', 'data-sug': x.w, disabled: bad, 'aria-label': 'Saran: ' + latin(typed) },
+      aks(typed), el('b', {}, latin(typed))));
+  });
+}
+function applySug(w) {
+  const C = S.create, cw = currentWord(), x = WORD_TOKS.find(i => i.w === w); if (!x) return;
+  const toks = x.toks.map((k, i) => ({ t: k.t, c: i === 0 && cw.toks.length ? cw.toks[0].c : k.c }));
+  C.tokens = [...C.tokens.slice(0, cw.start), ...toks, { t: ' ', c: false }];
+  if (lenOf(C.tokens) > D.MAXLEN) C.tokens = C.tokens.slice(0, cw.start + toks.length);
+  refreshKb(true);
+}
+
+/* ---------- latihan "kopi" ---------- */
+function renderPractice() {
+  const C = S.create, tk = C.tokens.map(k => k.t), P = D.PRACTICE; let best = 0;
+  for (let n = 1; n <= P.length; n++) if (tk.length >= n && P.slice(0, n).every((p, i) => tk[tk.length - n + i] === p)) best = n;
+  if (best === P.length) C.practice = true;
+  const ol = $('#prac'); ol.innerHTML = '';
+  P.forEach((p, i) => ol.append(el('li', { class: (C.practice || i < best) ? 'done' : '' }, el('span', { class: 'dot' }, (C.practice || i < best) ? '✓' : ''), p)));
+  if (C.practice) ol.append(el('li', { class: 'all' }, el('span', { class: 'dot' }, '✓'), 'Selesai!'));
+}
+
+function refreshKb(pulse) {
+  paintKeys(); renderMonitor(pulse); renderSugs(); renderPractice();
+  $('#toStyle').disabled = !hasText();
+}
+function renderKbView() { if (!kbBuilt) buildKb(); refreshKb(false); }
+
+/* ---------- event papan ketik ---------- */
+(function kbEvents() {
+  const kbd = $('#kbd');
+  const startRep = k => { delToken(); k._pd = true; clearTimeout(repT); clearInterval(repI); repT = setTimeout(() => { repI = setInterval(delToken, 85); }, 430); };
+  const stopRep = () => { clearTimeout(repT); clearInterval(repI); };
+  kbd.addEventListener('pointerdown', e => {
+    const k = e.target.closest('.key'); if (!k) return;
+    showBubble(k);
+    if (k.dataset.k === 'del' && e.isPrimary) startRep(k);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => kbd.addEventListener(ev, e => { if (ev === 'pointerleave' && e.target !== kbd) return; stopRep(); hideBubble(); }, true));
+  addEventListener('blur', stopRep);
+  $('#monClear').addEventListener('click', clearAll);
+  $('#helpToggle').addEventListener('click', () => {
+    const b = $('#helpToggle'), on = b.getAttribute('aria-expanded') !== 'true';
+    b.setAttribute('aria-expanded', on ? 'true' : 'false'); $('#guide').classList.toggle('open', on);
+  });
+  $('#sugs').addEventListener('click', e => { const b = e.target.closest('[data-sug]'); if (b) applySug(b.dataset.sug); });
+  $('#toStyle').addEventListener('click', () => go('create', 'gaya'));
+
+  // keyboard fisik (desktop): huruf Latin, Shift = kapital, Backspace, Spasi. Parser yang sama dengan tombol layar.
+  const PUNCT = new Set(D.KEYS_NUM.flat());
+  addEventListener('keydown', e => {
+    if (screen !== 'create' || createView() !== 'kb') return;
+    if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    const flash = sel => { const k = $(sel); if (k && !k.closest('[hidden]')) { showBubble(k); pressEl(k); releaseEl(k); hideBubble(); } };
+    let handled = true;
+    if (e.key === 'Backspace') { delToken(); flash('.key[data-k="del"]'); }
+    else if (e.key === ' ') { keyAction($('.key[data-k="space"]')); flash('.key[data-k="space"]'); }
+    else if (/^[a-zA-Z]$/.test(e.key)) { const t = e.key.toLowerCase(); addToken(t, e.key !== t); flash(`.key[data-t="${t}"]`); }
+    else if (PUNCT.has(e.key)) { addToken(e.key); }
+    else handled = false;
+    if (handled) { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+  });
+})();
+const createView = () => ({ gaya: 'style', hasil: 'result' }[cur.arg] || 'kb');
+
+/* ==========================================================================
+   KOMPOSISI — SATU fungsi untuk pratinjau (layar 9, 10) dan ekspor PNG
+   ========================================================================== */
+const CW = 2400, CH = 1600, INK = '#c4295d', CREAM = '#fef9d0', SOFT = '#5b4650';
+const SYS = 'system-ui, -apple-system, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function adv100(text) { const m = $('#mz'); m.textContent = text; return m.getBoundingClientRect().width; }
+
+/* Suku kata untuk tata letak Bertumpuk (satu kata): vokal menutup suku kata, konsonan tanpa vokal melekat ke suku sebelumnya.
+   BUTUH KONFIRMASI ADE: aturan pemecahan suku kata ini. */
+function syllabify(tokens) {
+  const out = []; let pend = null;
+  const flush = () => { if (pend != null) { if (out.length) out[out.length - 1] += pend; else out.push(pend); pend = null; } };
+  tokens.forEach(k => {
+    const s = tokStr(k);
+    if (VOWS.has(k.t)) { out.push((pend || '') + s); pend = null; }
+    else if (CONS.has(k.t)) { flush(); pend = s; }
+    else { flush(); out.push(s); }
+  });
+  flush();
+  return out;
+}
+function komposisi(tokens, st) {
+  const typed = typedOf(tokens).replace(/ +/g, ' ').trim();
+  const words = typed.split(' ');
+  let lines = [typed];
+  if (st.layout === 'tumpuk') {
+    if (words.length > 1) lines = words;
+    else { const t = tokens.filter((k, i, a) => !(k.t === ' ')); lines = syllabify(t); if (!lines.length) lines = [typed]; }
+  }
+  const bing = st.layout === 'bingkai';
+  const frame = bing ? { x: 200, y: 150, w: 2000, h: 1060, r: 70 } : null;
+  const box = bing ? { w: 2000 * .8, h: 1060 * .68, cx: 1200, cy: 680 } : { w: CW * .84, h: CH * .58, cx: 1200, cy: 700 };
+  const LS = 1.3, TOP = .927, BOT = .118;
+  const w100 = lines.map(adv100), maxw = Math.max(1, ...w100), n = lines.length;
+  const fit = Math.min(box.w / maxw * 100, box.h / ((n - 1) * LS + TOP + BOT));
+  const F = Math.max(8, Math.min(fit * st.size / 100, 1100));
+  const H = (n - 1) * LS * F + (TOP + BOT) * F, b0 = box.cy - H / 2 + TOP * F;
+  return {
+    bg: st.bg, frame, caption: latin(typed), capY: 1400,
+    lines: lines.map((t, i) => { const w = w100[i] * F / 100; return { text: t, F, w, x: (CW - w) / 2, base: b0 + i * LS * F }; })
+  };
+}
+function bgSvg(bg) {
+  let s = '';
+  if (bg === 'garis') for (let y = 120; y < CH; y += 110) s += `<rect x="0" y="${y}" width="${CW}" height="4" fill="${INK}" fill-opacity=".17"/>`;
+  if (bg === 'titik') for (let y = 100; y < CH; y += 130) for (let x = 100; x < CW; x += 130) s += `<circle cx="${x}" cy="${y}" r="8" fill="${INK}" fill-opacity=".3"/>`;
+  return s;
+}
+const LSTYLE = "font-family:Obinobi;font-feature-settings:'liga' 1,'dlig' 1;font-variant-ligatures:common-ligatures discretionary-ligatures;letter-spacing:0;line-height:1;white-space:pre;text-align:center;color:" + INK + ';margin:0;';
+function komposisiSVG(g, o = {}) {
+  const full = !o.thumb;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CW} ${CH}" width="${o.px ? CW : '100%'}" height="${o.px ? CH : '100%'}" preserveAspectRatio="xMidYMid meet">`;
+  if (o.fontB64) s += `<defs><style>@font-face{font-family:'Obinobi';src:url(data:font/otf;base64,${o.fontB64}) format('opentype');}</style></defs>`;
+  s += `<rect width="${CW}" height="${CH}" fill="${CREAM}"/>` + bgSvg(g.bg);
+  if (g.frame) s += `<rect x="${g.frame.x}" y="${g.frame.y}" width="${g.frame.w}" height="${g.frame.h}" rx="${g.frame.r}" fill="none" stroke="${INK}" stroke-width="16"/>`;
+  g.lines.forEach(l => {
+    const pad = Math.round(l.F * .3), top = l.base - 1.1 * l.F;
+    s += `<foreignObject x="${Math.round(l.x - pad)}" y="${Math.round(top)}" width="${Math.ceil(l.w + 2 * pad)}" height="${Math.ceil(1.5 * l.F)}">` +
+      `<div xmlns="http://www.w3.org/1999/xhtml" style="${LSTYLE}font-size:${l.F.toFixed(2)}px;padding-top:${(.35 * l.F).toFixed(2)}px;">${esc(l.text)}</div></foreignObject>`;
+  });
+  if (full) {
+    s += `<text x="${CW / 2}" y="${g.capY}" text-anchor="middle" font-family='${SYS}' font-weight="700" font-size="76" fill="${SOFT}">${esc(g.caption)}</text>`;
+    s += `<text x="${CW / 2}" y="1530" text-anchor="middle" font-family='${SYS}' font-weight="600" font-size="44" fill="${SOFT}" fill-opacity=".75">${esc(D.WATERMARK)}</text>`;
+  }
+  return s + '</svg>';
+}
+const geoNow = () => komposisi(S.create.tokens, S.create.style);
+
+/* ---------- layar 9: pilih gaya ---------- */
+function renderStyleView() {
+  const C = S.create, st = C.style;
+  $('#stPreview').innerHTML = komposisiSVG(geoNow());
+  const mk = (box, list, key, thumb) => {
+    box.innerHTML = '';
+    list.forEach(o => box.append(el('button', { class: 'opt', type: 'button', 'data-opt': key, 'data-v': o.id, 'aria-pressed': st[key] === o.id ? 'true' : 'false' },
+      el('span', { class: 'th', html: thumb(o) }), o.label)));
+  };
+  const keep = typed => ({ ...st, ...typed });
+  mk($('#optLayout'), D.LAYOUTS, 'layout', o => komposisiSVG(komposisi(C.tokens, keep({ layout: o.id, bg: 'polos', size: 70 })), { thumb: true }));
+  mk($('#optBg'), D.BGS, 'bg', o => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CW} ${CH}"><rect width="${CW}" height="${CH}" fill="${CREAM}"/>${bgSvg(o.id)}</svg>`);
+  const r = $('#sizeRange'); r.value = st.size; r.style.setProperty('--fill', ((st.size - 30) / 70 * 100) + '%'); $('#sizeOut').textContent = st.size + '%';
+}
+function paintOpts() {
+  const st = S.create.style;
+  $$('.opt').forEach(b => b.setAttribute('aria-pressed', st[b.dataset.opt] === b.dataset.v ? 'true' : 'false'));
+  $('#stPreview').innerHTML = komposisiSVG(geoNow());
+}
+$('#sizeRange').addEventListener('input', e => {
+  const v = +e.target.value; S.create.style.size = v; e.target.style.setProperty('--fill', ((v - 30) / 70 * 100) + '%'); $('#sizeOut').textContent = v + '%';
+  $('#stPreview').innerHTML = komposisiSVG(geoNow());
+});
+$('#backEdit').addEventListener('click', () => go('create'));
+$('#toResult').addEventListener('click', () => go('create', 'hasil'));
+
+/* ---------- layar 10: hasil ---------- */
+const sigOf = () => JSON.stringify([S.create.tokens, S.create.style]);
+function paintSave() {
+  const b = $('#btnSave'), done = S.create.savedKey === sigOf();
+  b.disabled = done; b.textContent = done ? 'Tersimpan ✓' : 'Simpan ke galeri karya';
+}
+function loadLib(url, test) {
+  if (test()) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = url; s.async = true;
+    s.onload = () => (test() ? res() : rej(new Error('lib'))); s.onerror = () => rej(new Error('net'));
+    document.head.append(s);
+  });
+}
+async function renderQR() {
+  const box = $('#qr'); box.textContent = 'memuat…';
+  try {
+    await loadLib(D.LIB.qr, () => typeof window.qrcode === 'function');
+    const q = window.qrcode(0, 'M'); q.addData(location.href.split('#')[0]); q.make();
+    box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  } catch (_) { box.textContent = 'QR perlu internet'; }
+}
+function renderResultView() {
+  $('#rsPreview').innerHTML = komposisiSVG(geoNow());
+  $('#pngMsg').hidden = true;
+  paintSave(); renderQR();
+}
+function toast(msg) {
+  const t = $('#toast'); $('#toastTxt').textContent = msg; t.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 4200);
+}
+$('#btnSave').addEventListener('click', () => {
+  const C = S.create; if (C.savedKey === sigOf()) return;
+  C.gallery.push({ id: 'k' + (C.gallery.length + 1), text: latin(typedOf(C.tokens).trim()), tokens: C.tokens.map(k => ({ ...k })), style: { ...C.style },
+    thumb: komposisiSVG(geoNow(), { thumb: true }) });
+  C.savedKey = sigOf(); paintSave(); toast('Tersimpan ke galeri karya');
+});
+
+/* ---------- ekspor PNG ---------- */
+let fontB64 = null;
+async function getFontB64() {
+  if (fontB64) return fontB64;
+  const buf = await (await fetch('obinobi.otf')).arrayBuffer();
+  let bin = ''; const u = new Uint8Array(buf);
+  for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  return (fontB64 = btoa(bin));
+}
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('img')); i.src = src; });
+const toBlob = c => new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('blob'))), 'image/png'));
+async function rasterSVG(svg, w = CW, h = CH) {
+  const img = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0, w, h);
+  return c;                                              // toBlob melempar bila kanvas "tainted" → lanjut ke cadangan
+}
+/* Uji: apakah ligatur dlig muncul pada jalur SVG? Bandingkan lebar tinta "ngi" dengan lebar maju terukur di halaman. */
+async function ligatureOK(b64) {
+  const F = 400, A = adv100('ngi') * F / 100, B = (adv100('n') + adv100('g') + adv100('i')) * F / 100;
+  if (B - A < .18 * A) return true;                      // tidak bisa dibedakan: percaya
+  const g = { bg: 'polos', frame: null, caption: '', capY: 0, lines: [{ text: 'ngi', F, w: A, x: 300, base: 900 }] };
+  const c = await rasterSVG(komposisiSVG(g, { thumb: true, fontB64: b64 }));
+  const d = c.getContext('2d').getImageData(0, 0, CW, CH).data; let x0 = 1e9, x1 = -1;
+  for (let y = 300; y < 1100; y += 2) for (let x = 0; x < CW; x += 1) {
+    const i = (y * CW + x) * 4; if (d[i + 2] < 150 && d[i] > 150) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
+  }
+  if (x1 < 0) return false;
+  return (x1 - x0) < (A + B) / 2 - 20;
+}
+/* Cadangan: render dengan opentype.js (fitur liga dan dlig diterapkan sendiri dari tabel GSUB font). */
+function shapeOT(font, text) {
+  let ids = [...text].map(ch => font.charToGlyphIndex(ch));
+  const gsub = font.tables.gsub; if (!gsub) return ids;
+  const want = new Set();
+  gsub.features.forEach(f => { if (f.tag === 'liga' || f.tag === 'dlig') f.feature.lookupListIndexes.forEach(i => want.add(i)); });
+  [...want].sort((a, b) => a - b).forEach(li => {
+    const lk = gsub.lookups[li]; if (lk.lookupType !== 4) return;
+    lk.subtables.forEach(st => {
+      const cov = st.coverage;
+      const idx = gid => { if (cov.format === 1) return cov.glyphs.indexOf(gid); for (const r of cov.ranges) if (gid >= r.start && gid <= r.end) return r.index + gid - r.start; return -1; };
+      const out = []; let i = 0;
+      while (i < ids.length) {
+        const ci = idx(ids[i]); let done = false;
+        if (ci >= 0 && st.ligatureSets[ci]) {
+          for (const lg of st.ligatureSets[ci]) {
+            const n = lg.components.length;
+            if (i + 1 + n <= ids.length && lg.components.every((c, k) => ids[i + 1 + k] === c)) { out.push(lg.ligGlyph); i += 1 + n; done = true; break; }
+          }
+        }
+        if (!done) { out.push(ids[i]); i++; }
+      }
+      ids = out;
+    });
+  });
+  return ids;
+}
+async function renderOpenType(g) {
+  await loadLib(D.LIB.opentype, () => !!window.opentype);
+  const font = window.opentype.parse(await (await fetch('obinobi.otf')).arrayBuffer());
+  const c = document.createElement('canvas'); c.width = CW; c.height = CH; const x = c.getContext('2d');
+  x.fillStyle = CREAM; x.fillRect(0, 0, CW, CH);
+  if (g.bg === 'garis') { x.fillStyle = INK; x.globalAlpha = .17; for (let y = 120; y < CH; y += 110) x.fillRect(0, y, CW, 4); x.globalAlpha = 1; }
+  if (g.bg === 'titik') { x.fillStyle = INK; x.globalAlpha = .3; for (let y = 100; y < CH; y += 130) for (let xx = 100; xx < CW; xx += 130) { x.beginPath(); x.arc(xx, y, 8, 0, 7); x.fill(); } x.globalAlpha = 1; }
+  if (g.frame) { const f = g.frame; x.strokeStyle = INK; x.lineWidth = 16; x.beginPath(); x.moveTo(f.x + f.r, f.y); x.arcTo(f.x + f.w, f.y, f.x + f.w, f.y + f.h, f.r); x.arcTo(f.x + f.w, f.y + f.h, f.x, f.y + f.h, f.r); x.arcTo(f.x, f.y + f.h, f.x, f.y, f.r); x.arcTo(f.x, f.y, f.x + f.w, f.y, f.r); x.closePath(); x.stroke(); }
+  g.lines.forEach(l => {
+    let px = l.x; const k = l.F / font.unitsPerEm;
+    shapeOT(font, l.text).forEach(id => { const gl = font.glyphs.get(id); const p = gl.getPath(px, l.base, l.F); p.fill = INK; p.draw(x); px += gl.advanceWidth * k; });
+  });
+  x.textAlign = 'center'; x.fillStyle = SOFT; x.font = `700 76px ${SYS}`; x.fillText(g.caption, CW / 2, g.capY);
+  x.globalAlpha = .75; x.font = `600 44px ${SYS}`; x.fillText(D.WATERMARK, CW / 2, 1530); x.globalAlpha = 1;
+  return x.canvas;
+}
+async function makePNG() {
+  try { await document.fonts.load('100px Obinobi', 'ooobi'); } catch (_) {}
+  const g = geoNow(), b64 = await getFontB64();
+  try {
+    if (await ligatureOK(b64)) {
+      const blob = await toBlob(await rasterSVG(komposisiSVG(g, { fontB64: b64, px: true })));
+      return { blob, how: 'SVG dengan font tertanam' };
+    }
+  } catch (_) { /* lanjut ke cadangan */ }
+  const blob = await toBlob(await renderOpenType(g));
+  return { blob, how: 'opentype.js (ligatur dihitung dari font)' };
+}
+window.__obiExport = makePNG;          // untuk uji
+window.__obiExportOT = async () => ({ blob: await toBlob(await renderOpenType(geoNow())), how: 'ot' });
+$('#btnPng').addEventListener('click', async () => {
+  const b = $('#btnPng'), msg = $('#pngMsg'); b.disabled = true; b.textContent = 'Membuat PNG…';
+  try {
+    const { blob, how } = await makePNG();
+    const url = URL.createObjectURL(blob), img = $('#pngImg');
+    if (img._u) URL.revokeObjectURL(img._u);
+    img._u = url; img.src = url;
+    const slug = latin(typedOf(S.create.tokens).trim()).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tulisan';
+    const a = $('#pngSave'); a.href = url; a.download = 'obinobi-' + slug + '.png';
+    $('#pngModal').classList.add('open'); $('#pngScrim').classList.add('open'); $('#pngModal').setAttribute('aria-hidden', 'false'); root.classList.add('lock');
+    msg.textContent = `PNG 2400 × 1600 siap. Metode render: ${how}.`; msg.className = 'msg'; msg.hidden = false;
+  } catch (err) {
+    msg.textContent = 'PNG gagal dibuat di perangkat ini. Ambil tangkapan layar pratinjau sebagai cadangan.'; msg.className = 'msg err'; msg.hidden = false;
+  }
+  b.disabled = false; b.textContent = 'Unduh PNG';
+});
+function closePng() { $('#pngModal').classList.remove('open'); $('#pngScrim').classList.remove('open'); $('#pngModal').setAttribute('aria-hidden', 'true'); root.classList.remove('lock'); }
+$('#pngClose').addEventListener('click', closePng); $('#pngScrim').addEventListener('click', closePng);
+
+/* ---------- opsi gaya (delegasi) ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('.opt'); if (!b) return;
+  S.create.style[b.dataset.opt] = b.dataset.v; paintOpts();
+});
+
+function renderCreate() {
+  const v = createView();
+  $('#v-kb').hidden = v !== 'kb'; $('#v-style').hidden = v !== 'style'; $('#v-result').hidden = v !== 'result';
+  if (v === 'kb') renderKbView(); else if (v === 'style') renderStyleView(); else renderResultView();
 }
 
 /* ==========================================================================
@@ -675,7 +1210,7 @@ let idleT = 0;
 function bumpIdle() { clearTimeout(idleT); idleT = setTimeout(resetAll, IDLE_MS); }
 function resetAll() {
   cancelTween();
-  closeMenu(); closeSheet();
+  closeMenu(); closeSheet(); closePng(); $('#toast').hidden = true;
   S = fresh(); seqI = 0;
   renderLearn(); setAccordion(false);
   history.replaceState(null, '', location.pathname + location.search);
@@ -702,12 +1237,16 @@ document.addEventListener('click', e => {
   if (t.dataset.toggle) return setAccordion(t.getAttribute('aria-expanded') !== 'true');
   if (t.dataset.tab) return setTab(t.dataset.tab);
   if (t.dataset.case) return setCase(t.dataset.case);
+  if (t.classList.contains('key')) {
+    if (t.dataset.k === 'del' && t._pd) { t._pd = false; return; }
+    return keyAction(t);
+  }
   if (t.classList.contains('lcard')) return selectLetter(t.dataset.id, true);
   if (t.classList.contains('cell')) return selectCell(t.dataset.c, t.dataset.v, true);
   switch (t.dataset.act) {
     case 'play-letter': return playSound(S.letter.toLowerCase());
     case 'detail': return go('huruf', S.letter);
-    case 'write': return go('ketik');
+    case 'write': return go('create');
     case 'pv-play': return S.cell && playSound((S.cell.c + S.cell.v).toLowerCase());
   }
   if (t.dataset.go) return go(t.dataset.go);
@@ -715,12 +1254,13 @@ document.addEventListener('click', e => {
 $('#menuScrim').addEventListener('click', closeMenu);
 addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if ($('#sheet').classList.contains('open')) sheetUIClose(); else closeMenu();
+  if ($('#pngModal').classList.contains('open')) closePng();
+  else if ($('#sheet').classList.contains('open')) sheetUIClose(); else closeMenu();
 });
 addEventListener('hashchange', route);
 addEventListener('scroll', onScroll, { passive: true });
 let rzT = 0;
-const onResize = () => { clearTimeout(rzT); rzT = setTimeout(() => measure(false), 120); };
+const onResize = () => { clearTimeout(rzT); rzT = setTimeout(() => { measure(false); if (screen === 'create') fitMonitor(); }, 120); };
 addEventListener('resize', onResize);
 addEventListener('orientationchange', () => setTimeout(() => measure(false), 250));
 
@@ -729,8 +1269,8 @@ addEventListener('orientationchange', () => setTimeout(() => measure(false), 250
    ========================================================================== */
 async function init() {
   fillIcons();
+  document.body.append(el('span', { class: 'aks measure', id: 'mz', 'aria-hidden': 'true' }));
   buildMenu(); paintMute();
-  buildBg();
   $('#cta3').append(...D.DISCOVER.cta.map(c => el('button', { class: 'cta', type: 'button', 'data-go': c.go }, el('b', {}, c.title), el('span', {}, c.desc))));
   $('#dTitle').textContent = D.DISCOVER.title;
   renderLearn();
