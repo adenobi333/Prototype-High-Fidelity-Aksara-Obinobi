@@ -49,7 +49,9 @@ const findLetter = id => ALL.find(l => l.typed === id);
 /* ---------- state (memori saja) ---------- */
 const fresh = () => ({ tab: 'vokal', cs: 'kecil', letter: 'a', cell: null,
   create: { tokens: [], cap: false, num: false, practice: false, style: { ...D.STYLE_DEFAULT }, gallery: [], savedKey: '' },
-  shop: { product: 'kaos', size: 'M', color: 'putih', qty: 1, cart: [], seq: 0, pay: 'kasir', name: '', nameEdited: false, order: null } });
+  shop: { product: 'kaos', size: 'M', color: 'putih', qty: 1, cart: [], seq: 0, pay: 'kasir', name: '', nameEdited: false, order: null },
+  comm: { sort: 'baru', liked: {}, reg: {}, join: { name: '', email: '', minat: ['belajar'], done: null, err: {} } },
+  collab: { need: '', brand: '', contact: '', email: '', msg: '', done: false, err: {} } });
 let S = fresh();
 const cased = t => (S.cs === 'kapital' ? cap(t) : t);
 
@@ -220,8 +222,8 @@ function buildMenu() {
   });
   fillIcons(ul);
 }
-function setAccordion(open) {
-  const b = $('[data-toggle="learn"]'), s = $('#sub-learn');
+function setAccordion(open, id = 'learn') {
+  const b = $(`[data-toggle="${id}"]`), s = $('#sub-' + id);
   b.setAttribute('aria-expanded', open ? 'true' : 'false');
   s.classList.toggle('open', open);
 }
@@ -238,7 +240,10 @@ function stageOf(r) {
   if (LEARN[r.name]) return 'learn';
   if (r.name === 'create') return 'create';
   if (r.name === 'shop') return 'shop';
-  return (D.SOON[r.name] || {}).stage || 'discover';
+  if (r.name === 'komunitas') return 'komunitas';
+  if (r.name === 'collaborate') return 'collaborate';
+  if (r.name === 'license') return 'license';
+  return 'discover';
 }
 function paintMenu(r) {
   const st = stageOf(r);
@@ -247,11 +252,12 @@ function paintMenu(r) {
     b.classList.toggle('active', on);
     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
+  const subOf2 = st === 'learn' ? r.name : st === 'komunitas' ? (r.arg || 'galeri') : '';
   $$('#menuList [data-sub]').forEach(b => {
-    const on = st === 'learn' && b.dataset.sub === r.name;
-    b.classList.toggle('active', on);
+    const grp = b.closest('ul.sub').id.replace('sub-', '');
+    b.classList.toggle('active', grp === st && b.dataset.sub === subOf2);
   });
-  if (st === 'learn') setAccordion(true);
+  if (st === 'learn' || st === 'komunitas') setAccordion(true, st);
 }
 
 /* ==========================================================================
@@ -653,20 +659,28 @@ const AWAL = { standby: 1, discover: 1, cerita: 1 };
 const LEARN = { 'sistem-tulis': 'l-sistem', huruf: 'l-huruf', 'suku-kata': 'l-suku' };
 const ALIAS = { beranda: 'discover', tutorial: 'sistem-tulis', tabel: 'suku-kata', learn: 'sistem-tulis', ketik: 'create' };
 const SHOPV = { katalog: '', personalisasi: 'personalisasi', pesanan: 'pesanan', konfirmasi: 'konfirmasi' };
+const COMV = { galeri: 'galeri', gabung: 'gabung' };
+const SCREENS = { create: 'create', shop: 'shop', komunitas: 'komunitas', collaborate: 'collab', license: 'license' };
 let cur = { name: '', arg: '' };
 
 function parse() {
   const h = location.hash.replace(/^#\/?/, '');
-  let [name, arg] = h.split('/');
+  let [name, arg, arg2] = h.split('/');
   name = ALIAS[name] || name || 'standby';
   if (name === 'gaya' || name === 'hasil') { arg = name; name = 'create'; }
   if (name in SHOPV) { arg = SHOPV[name]; name = 'shop'; }
+  if (name in COMV) { arg = COMV[name]; name = 'komunitas'; }
+  if (name === 'brand') name = 'collaborate';
+  if (name === 'lisensi') name = 'license';
   if (name === 'shop' && !['', 'personalisasi', 'pesanan', 'konfirmasi'].includes(arg || '')) arg = '';
-  if (!AWAL[name] && !LEARN[name] && !D.SOON[name] && name !== 'create' && name !== 'shop') name = 'standby';
-  return { name, arg: arg ? decodeURIComponent(arg) : '' };
+  if (name === 'komunitas') { if (!['galeri', 'gabung'].includes(arg || '')) arg = 'galeri'; if (arg !== 'galeri') arg2 = ''; }
+  if (name === 'license' && !D.LICENSES.some(l => l.id === arg)) arg = '';
+  if (name === 'collaborate') arg = '';
+  if (!AWAL[name] && !LEARN[name] && !SCREENS[name]) name = 'standby';
+  return { name, arg: arg ? decodeURIComponent(arg) : '', arg2: arg2 ? decodeURIComponent(arg2) : '' };
 }
-function go(name, arg) {
-  const h = '#/' + name + (arg ? '/' + encodeURIComponent(arg) : '');
+function go(name, arg, arg2) {
+  const h = '#/' + name + (arg ? '/' + encodeURIComponent(arg) : '') + (arg2 ? '/' + encodeURIComponent(arg2) : '');
   if (location.hash === h) route(); else location.hash = h;
 }
 function showScreen(sc) {
@@ -677,7 +691,9 @@ function showScreen(sc) {
   $('#s-learn').hidden = sc !== 'learn';
   $('#s-create').hidden = sc !== 'create';
   $('#s-shop').hidden = sc !== 'shop';
-  $('#s-soon').hidden = sc !== 'soon';
+  $('#s-komunitas').hidden = sc !== 'komunitas';
+  $('#s-collab').hidden = sc !== 'collab';
+  $('#s-license').hidden = sc !== 'license';
   snapSet(sc === 'awal' || sc === 'learn');
   const top = $('#top');
   if (sc !== 'awal') { top.style.opacity = ''; top.classList.remove('show'); }
@@ -688,7 +704,8 @@ function route() {
   const r = parse(), prev = cur; cur = r;
   paintMenu(r);
   closeMenu();
-  const sc = AWAL[r.name] ? 'awal' : LEARN[r.name] ? 'learn' : r.name === 'create' ? 'create' : r.name === 'shop' ? 'shop' : 'soon';
+  if (!(r.name === 'komunitas' && r.arg === 'galeri' && r.arg2) && !(r.name === 'license' && r.arg)) closeInfo(true);
+  const sc = AWAL[r.name] ? 'awal' : LEARN[r.name] ? 'learn' : SCREENS[r.name] || 'awal';
   const changed = showScreen(sc);
   if (changed) window.scrollTo(0, 0);
 
@@ -723,12 +740,20 @@ function route() {
     if (r.arg === 'konfirmasi' && !S.shop.order) { location.replace('#/shop'); return; }
     renderShop();
     window.scrollTo(0, 0);
-  } else {
-    closeSheet();
-    const s = D.SOON[r.name];
-    $('#soonNo').textContent = `Layar ${s.n} · ${s.stageLabel}`;
-    $('#soonText').textContent = `${s.title} dibangun di tahap berikutnya.`;
+  } else if (sc === 'komunitas') {
+    closeSheet(); closePng(); closeKbSheet();
+    renderCommunity();
+    openInfoFromRoute();
+    if (changed || !prev || prev.arg !== r.arg) window.scrollTo(0, 0);
+  } else if (sc === 'collab') {
+    closeSheet(); closePng(); closeKbSheet(); closeInfo(true);
+    renderCollab();
     window.scrollTo(0, 0);
+  } else if (sc === 'license') {
+    closeSheet(); closePng(); closeKbSheet();
+    renderLicense();
+    openInfoFromRoute();
+    if (changed || prev.name !== 'license') window.scrollTo(0, 0);
   }
 }
 
@@ -1064,13 +1089,15 @@ function paintSave() {
   const b = $('#btnSave'), done = S.create.savedKey === sigOf();
   b.disabled = done; b.textContent = done ? 'Tersimpan ✓' : 'Simpan ke galeri karya';
 }
-function loadLib(url, test) {
+function loadLib(urls, test) {
   if (test()) return Promise.resolve();
-  return new Promise((res, rej) => {
+  const list = [].concat(urls);                      // lib/ lokal dulu, CDN sebagai cadangan
+  const one = url => new Promise((res, rej) => {
     const s = document.createElement('script'); s.src = url; s.async = true;
     s.onload = () => (test() ? res() : rej(new Error('lib'))); s.onerror = () => rej(new Error('net'));
     document.head.append(s);
   });
+  return list.reduce((p, u) => p.catch(() => (test() ? undefined : one(u))), Promise.reject()).then(() => { if (!test()) throw new Error('lib'); });
 }
 async function renderQR(box = $('#qr'), data = location.href.split('#')[0]) {
   box.textContent = 'memuat…';
@@ -1089,12 +1116,14 @@ function toast(msg, link = true) {
   const t = $('#toast'); $('#toastTxt').textContent = msg; $('#toastLink').hidden = !link; t.hidden = false;
   clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 4200);
 }
-$('#btnSave').addEventListener('click', () => {
-  const C = S.create; if (C.savedKey === sigOf()) return;
-  C.gallery.push({ id: 'k' + (C.gallery.length + 1), text: latin(typedOf(C.tokens).trim()), tokens: C.tokens.map(k => ({ ...k })), style: { ...C.style },
+function saveToGallery() {
+  const C = S.create; if (!hasText() || C.savedKey === sigOf()) return false;
+  C.gallery.push({ id: 'k' + (C.gallery.length + 1), text: latin(typedOf(cleanToks(C.tokens))), tokens: cleanToks(C.tokens), style: { ...C.style },
     thumb: komposisiSVG(geoNow(), { thumb: true }) });
-  C.savedKey = sigOf(); paintSave(); toast('Tersimpan ke galeri karya');
-});
+  C.savedKey = sigOf(); paintSave();
+  return true;
+}
+$('#btnSave').addEventListener('click', () => { if (saveToGallery()) toast('Tersimpan ke galeri karya'); });
 
 /* ---------- ekspor PNG ---------- */
 let fontB64 = null;
@@ -1436,6 +1465,284 @@ function renderShop() {
 }
 
 /* ==========================================================================
+   KOMUNITAS (layar 15, 16), COLLABORATE (17), LICENSE (18)
+   Semua formulir hanya simulasi: validasi ringan, konfirmasi, TIDAK ada data yang disimpan atau dikirim.
+   Semua data = contoh rekaan.
+   ========================================================================== */
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const stGet = path => path.split('.').reduce((o, k) => o[k], S);
+const stSet = (path, v) => { const p = path.split('.'), last = p.pop(); p.reduce((o, k) => o[k], S)[last] = v; };
+document.addEventListener('input', e => { const f = e.target.dataset && e.target.dataset.st; if (f) stSet(f, e.target.value); });
+
+/* ---------- lembar info (detail karya, ketentuan lisensi); rute hash supaya Back menutupnya ---------- */
+let infoPushed = false;
+const infoOpen = () => $('#infoSheet').classList.contains('open');
+function showInfo(title, nodes) {
+  $('#infoTtl').textContent = title;
+  const b = $('#infoBody'); b.innerHTML = ''; b.append(...nodes); fillIcons(b);
+  if (!infoOpen()) {
+    $('#infoSheet').classList.add('open'); $('#infoScrim').classList.add('open'); $('#infoSheet').setAttribute('aria-hidden', 'false'); root.classList.add('lock');
+    b.scrollTop = 0;
+  }
+  requestAnimationFrame(fitInfo);
+}
+function closeInfo(silent) {
+  if (silent) infoPushed = false;
+  if (!infoOpen()) return;
+  $('#infoSheet').classList.remove('open'); $('#infoScrim').classList.remove('open'); $('#infoSheet').setAttribute('aria-hidden', 'true');
+  if (!$('#sheet').classList.contains('open') && !kbSheetOpen()) root.classList.remove('lock');
+}
+function infoClose() {
+  if (infoPushed) { infoPushed = false; history.back(); }
+  else location.replace(cur.name === 'license' ? '#/license' : '#/komunitas/galeri');
+}
+$('#infoScrim').addEventListener('click', infoClose);
+$('#infoClose').addEventListener('click', infoClose);
+['wheel', 'touchmove'].forEach(ev => $('#infoScrim').addEventListener(ev, e => e.preventDefault(), { passive: false }));
+function openInfoFromRoute() {
+  if (cur.name === 'komunitas' && cur.arg === 'galeri' && cur.arg2) {
+    const it = galItems().find(i => i.id === cur.arg2);
+    if (!it) { location.replace('#/komunitas/galeri'); return; }
+    renderInfoGallery(it);
+  } else if (cur.name === 'license' && cur.arg) renderInfoLicense(D.LICENSES.find(l => l.id === cur.arg));
+  else closeInfo(true);
+}
+/* mengecilkan aksara agar muat di kotaknya (mahkota vokal tidak terpotong: tinggi baris 1.6, overflow visible) */
+function fitAks(box, maxF) {
+  const a = box.querySelector('.aks'); if (!a) return;
+  const w = box.clientWidth * .88, f = Math.min(maxF, w / Math.max(1, adv100(box.dataset.t)) * 100);
+  a.style.fontSize = f.toFixed(1) + 'px';
+}
+function fitCards() { $$('.gfit').forEach(b => fitAks(b, 78)); }
+function fitInfo() { $$('#infoBody .bigfit').forEach(b => fitAks(b, 150)); }
+
+/* ---------- layar 15: galeri ---------- */
+function galItems() {
+  const mine = S.create.gallery.map(g => ({ id: g.id, typed: typedOf(g.tokens), lat: g.text, by: 'Kamu', likes: 0, mine: true, tokens: g.tokens })).reverse();
+  return [...mine, ...D.GALLERY.map(g => ({ id: g.id, typed: g.w, lat: g.w, by: g.by, likes: g.likes, mine: false }))];
+}
+const likesOf = it => it.likes + (S.comm.liked[it.id] ? 1 : 0);
+function galSorted() {
+  const items = galItems();
+  if (S.comm.sort !== 'pop') return items;
+  return items.map((it, i) => [it, i]).sort((a, b) => likesOf(b[0]) - likesOf(a[0]) || a[1] - b[1]).map(x => x[0]);
+}
+function heartBtn(it) {
+  const on = !!S.comm.liked[it.id];
+  return el('button', { class: 'heart', type: 'button', 'data-cm': 'like', 'data-v': it.id, 'aria-pressed': on ? 'true' : 'false', 'aria-label': (on ? 'Batal suka ' : 'Suka ') + it.lat },
+    el('span', { class: 'ico', 'data-icon': 'heart' }), el('span', { class: 'n' }, likesOf(it)));
+}
+function makeCard(it) {
+  return el('article', { class: 'gcard', 'data-id': it.id },
+    el('button', { class: 'gmain', type: 'button', 'data-cm': 'gopen', 'data-v': it.id },
+      el('span', { class: 'gfit', 'data-t': it.typed }, aks(it.typed)),
+      el('b', { class: 'glat' }, it.lat), el('small', { class: 'gby' }, 'oleh ' + it.by)),
+    heartBtn(it), it.mine ? el('span', { class: 'gbadge' }, 'Karyamu') : null);
+}
+function renderGallery(flip) {
+  const grid = $('#ggrid'), items = galSorted(), nodes = new Map([...grid.children].map(c => [c.dataset.id, c]));
+  const first = new Map([...nodes].map(([id, n]) => [id, n.getBoundingClientRect()]));
+  nodes.forEach((n, id) => { if (!items.some(i => i.id === id)) { n.remove(); nodes.delete(id); } });
+  items.forEach(it => {
+    let n = nodes.get(it.id);
+    if (!n) { n = makeCard(it); fillIcons(n); } else { const h = $('.heart', n), nh = heartBtn(it); h.replaceWith(nh); fillIcons(nh); }
+    grid.append(n);
+  });
+  fitCards();
+  if (flip && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    [...grid.children].forEach(n => {
+      const f = first.get(n.dataset.id); if (!f) return;
+      const l = n.getBoundingClientRect(), dx = f.left - l.left, dy = f.top - l.top;
+      if (!dx && !dy) return;
+      n.style.transition = 'none'; n.style.transform = `translate(${dx}px,${dy}px)`;
+      void n.offsetWidth;
+      n.style.transition = 'transform .38s cubic-bezier(.2,.8,.2,1)'; n.style.transform = '';
+      setTimeout(() => { n.style.transition = ''; }, 420);
+    });
+  }
+  $$('[data-cm="sort"]').forEach(b => { const on = b.dataset.v === S.comm.sort; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+}
+function renderInfoGallery(it) {
+  const on = !!S.comm.liked[it.id];
+  showInfo('Karya pengunjung', [el('div', { class: 'idetail' },
+    el('div', { class: 'ibig' }, el('span', { class: 'bigfit', 'data-t': it.typed }, aks(it.typed))),
+    el('div', { class: 'iright' },
+      el('h3', {}, it.lat),
+      el('p', { class: 'muted' }, 'oleh ' + it.by + (it.mine ? ' · Karyamu' : ' · contoh rekaan')),
+      el('div', { class: 'acts' }, heartBtn(it)),
+      el('button', { class: 'btn yellow', type: 'button', 'data-cm': 'try', 'data-v': it.id }, 'Coba tulis kata ini →')))]);
+}
+function galleryAdd() {
+  if (!hasText()) { toast('Tulis dulu, lalu simpan ke galeri.', false); return go('create'); }
+  if (!saveToGallery()) return toast('Karyamu sudah ada di galeri', false);
+  S.comm.sort = 'baru'; renderGallery(true); toast('Karyamu ditambahkan ke galeri', false);
+}
+function tryWord(id) {
+  const it = galItems().find(i => i.id === id); if (!it) return;
+  const had = hasText(), C = S.create;
+  C.tokens = it.mine ? it.tokens.map(k => ({ ...k })) : parseLatin(it.typed);
+  C.cap = false; C.num = false;
+  if (had) toast(`Tulisan di Create diganti dengan "${it.lat}".`, false);
+  go('create');
+}
+
+/* ---------- layar 16: gabung komunitas ---------- */
+function renderWorkshops() {
+  const box = $('#wsList'); box.innerHTML = '';
+  D.WORKSHOPS.forEach(w => {
+    const on = !!S.comm.reg[w.id];
+    box.append(el('div', { class: 'wsc' },
+      el('small', {}, w.date), el('b', {}, w.title), el('small', { class: 'mut' }, `${w.place} · contoh rekaan`),
+      el('button', { class: 'btn small' + (on ? ' yellow' : ''), type: 'button', 'data-cm': 'reg', 'data-v': w.id, 'aria-pressed': on ? 'true' : 'false' }, on ? 'Terdaftar ✓' : 'Daftar')));
+  });
+}
+const ferr = (j, k) => (j.err[k] ? el('p', { class: 'ferr', role: 'alert' }, j.err[k]) : document.createDocumentFragment());
+function renderJoin() {
+  const col = $('#joinCol'), j = S.comm.join; col.innerHTML = '';
+  if (j.done) {
+    col.append(el('h2', {}, 'Saya berminat'),
+      el('div', { class: 'thanks' }, el('b', {}, `Terima kasih, ${j.done.name}!`),
+        el('p', {}, 'Minatmu tercatat (simulasi, data tidak disimpan atau dikirim).'),
+        el('button', { class: 'btn yellow', type: 'button', 'data-go': 'galeri' }, 'Lihat galeri karya')));
+    return;
+  }
+  col.append(el('h2', {}, 'Saya berminat'), el('p', { class: 'fine' }, 'Dapat kabar workshop dan karya baru.'),
+    el('label', { class: 'fld', for: 'jName' }, 'Nama panggilan'),
+    el('input', { class: 'txt', id: 'jName', type: 'text', maxlength: 24, autocomplete: 'off', spellcheck: 'false', 'data-st': 'comm.join.name', value: j.name }),
+    ferr(j, 'name'),
+    el('label', { class: 'fld', for: 'jMail' }, 'Alamat e-mail (contoh rekaan)'),
+    el('input', { class: 'txt', id: 'jMail', type: 'text', inputmode: 'email', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', 'data-st': 'comm.join.email', value: j.email }),
+    ferr(j, 'email'),
+    el('p', { class: 'fld' }, 'Minatku'),
+    el('div', { class: 'chips' }, D.MINAT.map(m => el('button', { class: 'chip', type: 'button', 'data-cm': 'minat', 'data-v': m.id, 'aria-pressed': j.minat.includes(m.id) ? 'true' : 'false' }, m.label))),
+    ferr(j, 'minat'),
+    el('button', { class: 'btn yellow big', type: 'button', 'data-cm': 'joinsend' }, 'Kirim minatku'));
+  col.querySelectorAll('input').forEach(i => { i.value = stGet(i.dataset.st); });
+}
+function sendJoin() {
+  const j = S.comm.join; j.err = {};
+  if (!j.name.trim()) j.err.name = 'Isi nama panggilan dulu.';
+  if (!EMAIL_RE.test(j.email.trim())) j.err.email = 'Format e-mail belum benar, contoh: nama@contoh.id';
+  if (!j.minat.length) j.err.minat = 'Pilih minimal satu minat.';
+  if (Object.keys(j.err).length) { renderJoin(); const f = j.err.name ? $('#jName') : j.err.email ? $('#jMail') : null; if (f) f.focus(); return; }
+  j.done = { name: j.name.trim() }; j.email = ''; renderJoin();
+  toast('Terkirim (simulasi). Tidak ada data yang disimpan.', false);
+}
+async function shareLink() {
+  const url = location.href.split('#')[0];
+  try { if (navigator.share) { await navigator.share({ title: 'Aksara Obinobi', text: 'Tulis namamu dalam aksara Obinobi', url }); return; } }
+  catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); toast('Tautan prototipe disalin', false); }
+  catch (_) { toast('Tautan prototipe: ' + url, false); }
+}
+function renderCommunity() {
+  const gab = cur.arg === 'gabung';
+  $('#cm-galeri').hidden = gab; $('#cm-gabung').hidden = !gab;
+  if (!gab) { renderGallery(false); return; }
+  $('#btnIg').href = D.INSTAGRAM;
+  renderWorkshops(); renderJoin(); renderQR($('#cmQr'), location.href.split('#')[0]);
+}
+
+/* ---------- layar 17: collaborate ---------- */
+const NEEDS = [...D.SERVICES.map(s => ({ id: s.id, title: s.title })), D.NEED_LICENSE];
+function paintSvc() { $$('#svcList .svc').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.collab.need ? 'true' : 'false')); }
+function renderCollab() {
+  const C = S.collab, list = $('#svcList'); list.innerHTML = '';
+  D.SERVICES.forEach((s, i) => list.append(el('button', { class: 'svc', type: 'button', 'data-cm': 'svc', 'data-v': s.id, 'aria-pressed': C.need === s.id ? 'true' : 'false' },
+    el('span', { class: 'num' }, i + 1), el('span', { class: 'sbody' }, el('b', {}, s.title), el('small', {}, s.desc)))));
+  const f = $('#cbForm'); f.innerHTML = '';
+  if (C.done) {
+    f.append(el('h2', {}, 'Kirim inquiry'),
+      el('div', { class: 'thanks' }, el('b', {}, 'Inquiry terkirim (simulasi)'),
+        el('p', {}, 'Tidak ada data yang disimpan atau dikirim. Alur contoh berikutnya:'),
+        el('ol', { class: 'flow' }, D.INQUIRY_FLOW.map(x => el('li', {}, x))),
+        el('p', { class: 'fine' }, '(contoh alur)'),
+        el('button', { class: 'btn', type: 'button', 'data-cm': 'cbagain' }, 'Isi inquiry baru')));
+    return;
+  }
+  f.append(el('h2', {}, 'Kirim inquiry'),
+    el('label', { class: 'fld', for: 'cbBrand' }, 'Nama brand'),
+    el('input', { class: 'txt', id: 'cbBrand', type: 'text', maxlength: 40, autocomplete: 'off', 'data-st': 'collab.brand' }), ferr(C, 'brand'),
+    el('label', { class: 'fld', for: 'cbContact' }, 'Nama kontak'),
+    el('input', { class: 'txt', id: 'cbContact', type: 'text', maxlength: 40, autocomplete: 'off', 'data-st': 'collab.contact' }), ferr(C, 'contact'),
+    el('label', { class: 'fld', for: 'cbMail' }, 'Email (contoh rekaan)'),
+    el('input', { class: 'txt', id: 'cbMail', type: 'text', inputmode: 'email', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', 'data-st': 'collab.email' }), ferr(C, 'email'),
+    el('label', { class: 'fld', for: 'cbNeed' }, 'Jenis kebutuhan'),
+    el('select', { class: 'txt sel', id: 'cbNeed', 'data-st': 'collab.need' }, el('option', { value: '' }, 'Pilih jenis kebutuhan'), NEEDS.map(n => el('option', { value: n.id }, n.title))), ferr(C, 'need'),
+    el('label', { class: 'fld', for: 'cbMsg' }, 'Pesan'),
+    el('textarea', { class: 'txt area', id: 'cbMsg', rows: 4, maxlength: 400, 'data-st': 'collab.msg' }),
+    el('button', { class: 'btn yellow big', type: 'button', 'data-cm': 'cbsend' }, 'Kirim inquiry'));
+  f.querySelectorAll('[data-st]').forEach(i => { i.value = stGet(i.dataset.st); });
+  $('#cbNeed').addEventListener('change', paintSvc);
+}
+function sendInquiry() {
+  const C = S.collab; C.err = {};
+  if (!C.brand.trim()) C.err.brand = 'Isi nama brand.';
+  if (!C.contact.trim()) C.err.contact = 'Isi nama kontak.';
+  if (!EMAIL_RE.test(C.email.trim())) C.err.email = 'Format e-mail belum benar, contoh: nama@contoh.id';
+  if (!C.need) C.err.need = 'Pilih jenis kebutuhan.';
+  if (Object.keys(C.err).length) {
+    renderCollab(); const k = C.err.brand ? '#cbBrand' : C.err.contact ? '#cbContact' : C.err.email ? '#cbMail' : '#cbNeed'; $(k).focus(); return;
+  }
+  C.done = true; C.brand = C.contact = C.email = C.msg = ''; renderCollab();
+  toast('Inquiry terkirim (simulasi).', false);
+}
+
+/* ---------- layar 18: license ---------- */
+function renderLicense() {
+  const box = $('#lcList'); box.innerHTML = '';
+  D.LICENSES.forEach(l => box.append(el('div', { class: 'lc' },
+    el('div', { class: 'lch' }, el('h2', {}, l.title), el('span', { class: 'badge' + (l.badgeOn ? ' on' : '') }, l.badge)),
+    el('p', {}, l.desc),
+    el('div', { class: 'lca' },
+      el('button', { class: 'linkbtn', type: 'button', 'data-cm': 'lterms', 'data-v': l.id }, 'Lihat ketentuan →'),
+      l.inquiry ? el('button', { class: 'linkbtn', type: 'button', 'data-cm': 'linq' }, 'Kirim Inquiry →') : null))));
+  const ul = $('#rulesList'); ul.innerHTML = ''; D.USE_RULES.forEach(r => ul.append(el('li', {}, r)));
+  $('#contactMail').textContent = D.CONTACT;
+}
+function renderInfoLicense(l) {
+  showInfo('Ketentuan ' + l.title, [el('div', { class: 'iterms' },
+    el('div', { class: 'lch' }, el('h3', {}, l.title), el('span', { class: 'badge' + (l.badgeOn ? ' on' : '') }, l.badge)),
+    el('p', { class: 'muted' }, l.desc),
+    el('ul', { class: 'urules dark' }, l.terms.map(t => el('li', {}, t))),
+    el('p', { class: 'fine note' }, D.LICENSE_NOTE),
+    l.inquiry ? el('button', { class: 'btn yellow', type: 'button', 'data-cm': 'linq' }, 'Kirim Inquiry →') : null)]);
+}
+
+/* ---------- aksi ---------- */
+function cmAct(t) {
+  const v = t.dataset.v, C = S.comm;
+  switch (t.dataset.cm) {
+    case 'sort': C.sort = v; return renderGallery(true);
+    case 'gadd': return galleryAdd();
+    case 'like': {
+      C.liked[v] = !C.liked[v]; renderGallery(C.sort === 'pop');
+      const it = galItems().find(i => i.id === v); if (it && infoOpen() && cur.arg2 === v) renderInfoGallery(it);
+      return;
+    }
+    case 'gopen': infoPushed = true; return go('komunitas', 'galeri', v);
+    case 'try': return tryWord(v);
+    case 'reg': {
+      C.reg[v] = !C.reg[v]; renderWorkshops();
+      return toast(C.reg[v] ? 'Pendaftaran simulasi, tidak ada data yang disimpan.' : 'Pendaftaran dibatalkan (simulasi).', false);
+    }
+    case 'tiktok': return toast('Akun TikTok segera hadir', false);
+    case 'share': return shareLink();
+    case 'minat': {
+      const j = C.join, i = j.minat.indexOf(v); if (i < 0) j.minat.push(v); else j.minat.splice(i, 1);
+      t.setAttribute('aria-pressed', i < 0 ? 'true' : 'false'); return;
+    }
+    case 'joinsend': return sendJoin();
+    case 'svc': S.collab.need = S.collab.need === v ? '' : v; paintSvc(); { const s = $('#cbNeed'); if (s) s.value = S.collab.need; } return;
+    case 'cbsend': return sendInquiry();
+    case 'cbagain': S.collab = { need: '', brand: '', contact: '', email: '', msg: '', done: false, err: {} }; return renderCollab();
+    case 'lterms': infoPushed = true; return go('license', v);
+    case 'linq': S.collab.need = 'identitas'; S.collab.done = false; return go('collaborate');
+    case 'ajukan': S.collab.need = 'lisensi'; S.collab.done = false; return go('collaborate');
+  }
+}
+
+/* ==========================================================================
    RESET IDLE (60 detik; ?idle=N untuk uji)
    Mute TIDAK ikut direset.
    ========================================================================== */
@@ -1444,9 +1751,9 @@ let idleT = 0;
 function bumpIdle() { clearTimeout(idleT); idleT = setTimeout(resetAll, IDLE_MS); }
 function resetAll() {
   cancelTween();
-  closeMenu(); closeSheet(); closePng(); closeKbSheet(); $('#toast').hidden = true;
+  closeMenu(); closeSheet(); closePng(); closeKbSheet(); closeInfo(true); $('#toast').hidden = true;
   S = fresh(); seqI = 0;
-  renderLearn(); setAccordion(false);
+  renderLearn(); setAccordion(false); setAccordion(false, 'komunitas');
   history.replaceState(null, '', location.pathname + location.search);
   cur = { name: '', arg: '' };
   route();
@@ -1468,7 +1775,7 @@ document.addEventListener('click', e => {
   if (t.id === 'sheetClose') return sheetUIClose();
   if (t.id === 'sheetPrev') return sheetStep(-1);
   if (t.id === 'sheetNext') return sheetStep(1);
-  if (t.dataset.toggle) return setAccordion(t.getAttribute('aria-expanded') !== 'true');
+  if (t.dataset.toggle) return setAccordion(t.getAttribute('aria-expanded') !== 'true', t.dataset.toggle);
   if (t.dataset.tab) return setTab(t.dataset.tab);
   if (t.dataset.case) return setCase(t.dataset.case);
   if (t.classList.contains('key')) {
@@ -1476,6 +1783,7 @@ document.addEventListener('click', e => {
     return keyAction(t);
   }
   if (t.dataset.sh) return shopAct(t);
+  if (t.dataset.cm) return cmAct(t);
   if (t.classList.contains('lcard')) return selectLetter(t.dataset.id, true);
   if (t.classList.contains('cell')) return selectCell(t.dataset.c, t.dataset.v, true);
   switch (t.dataset.act) {
@@ -1489,14 +1797,15 @@ document.addEventListener('click', e => {
 $('#menuScrim').addEventListener('click', closeMenu);
 addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if (kbSheetOpen()) closeKbSheet(true);
+  if (infoOpen()) infoClose();
+  else if (kbSheetOpen()) closeKbSheet(true);
   else if ($('#pngModal').classList.contains('open')) closePng();
   else if ($('#sheet').classList.contains('open')) sheetUIClose(); else closeMenu();
 });
 addEventListener('hashchange', route);
 addEventListener('scroll', onScroll, { passive: true });
 let rzT = 0;
-const onResize = () => { clearTimeout(rzT); rzT = setTimeout(() => { measure(false); if (screen === 'create' || kbSheetOpen()) fitMonitor(); }, 120); };
+const onResize = () => { clearTimeout(rzT); rzT = setTimeout(() => { measure(false); if (screen === 'create' || kbSheetOpen()) fitMonitor(); if (screen === 'komunitas') fitCards(); fitInfo(); }, 120); };
 addEventListener('resize', onResize);
 addEventListener('orientationchange', () => setTimeout(() => measure(false), 250));
 
@@ -1519,6 +1828,7 @@ async function init() {
   heroLoop();
   bumpIdle();
 }
+window.__obi = { get S() { return S; }, go, parseLatin };   // hanya untuk pengujian otomatis
 init();
 
 })();

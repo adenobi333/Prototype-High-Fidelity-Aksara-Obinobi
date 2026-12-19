@@ -28,7 +28,7 @@ const OBI = {
     cta: [
       { title: 'Pelajari',         desc: 'Lihat huruf dan bunyinya',        go: 'huruf' },
       { title: 'Kreasikan',        desc: 'Tulis namamu dengan papan ketik', go: 'create' },
-      { title: 'Berkarya bersama', desc: 'Lihat karya dan ikut workshop',   go: 'komunitas' }
+      { title: 'Berkarya bersama', desc: 'Lihat karya dan ikut workshop',   go: 'gabung' }
     ]
   },
 
@@ -41,9 +41,11 @@ const OBI = {
         { id: 'suku-kata',    label: 'Suku kata',    go: 'suku-kata' } ] },
     { id: 'create',      label: 'Create',      icon: 'pen',       go: 'create' },
     { id: 'shop',        label: 'Shop',        icon: 'bag',       go: 'shop' },
-    { id: 'komunitas',   label: 'Komunitas',   icon: 'people',    go: 'galeri' },
-    { id: 'collaborate', label: 'Collaborate', icon: 'handshake', go: 'brand' },
-    { id: 'license',     label: 'License',     icon: 'doc',       go: 'lisensi' }
+    { id: 'komunitas',   label: 'Komunitas',   icon: 'people',    children: [
+        { id: 'galeri',       label: 'Galeri karya',      go: 'galeri' },
+        { id: 'gabung',       label: 'Gabung komunitas',  go: 'gabung' } ] },
+    { id: 'collaborate', label: 'Collaborate', icon: 'handshake', go: 'collaborate' },
+    { id: 'license',     label: 'License',     icon: 'doc',       go: 'license' }
   ],
 
   /* Ikon garis sederhana buatan sendiri (viewBox 24, stroke currentColor) */
@@ -58,6 +60,7 @@ const OBI = {
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
     chevron: '<path d="M6 9l6 6 6-6"/>',
+    heart: '<path d="M12 20.5S3.5 15 3.5 8.9A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 8.5 1.7C20.5 15 12 20.5 12 20.5z"/>',
     arrow: '<path d="M12 5v13M6 13l6 6 6-6"/>',
     play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>',
     soundOn: '<path d="M4 9.5v5h4l5 4v-13l-5 4z" /><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>',
@@ -100,15 +103,6 @@ const OBI = {
      konsonan tunggal "k", vokal "a", "keee", suku kata "nga", glotal "qa".
      Versi kapital memakai file yang sama. Bila file tidak ada → suara sintetis. */
   AUDIO: { dir: 'audio/', ext: '.mp3' },
-
-  /* Layar yang dibangun di tahap berikutnya (placeholder) */
-  SOON: {
-    /* Create (layar 8–10) sudah dibangun; sisanya placeholder */
-    galeri:       { n: 15, title: 'Galeri karya',          stage: 'komunitas',   stageLabel: 'Komunitas' },
-    komunitas:    { n: 16, title: 'Gabung komunitas',      stage: 'komunitas',   stageLabel: 'Komunitas' },
-    brand:        { n: 17, title: 'Untuk brand',           stage: 'collaborate', stageLabel: 'Collaborate' },
-    lisensi:      { n: 18, title: 'Lisensi',               stage: 'license',     stageLabel: 'License' }
-  },
 
   /* ---------- Delapan vokal ----------
      KATA CONTOH: pelafalannya perlu kuhitung ulang (validasi linguistik). */
@@ -212,13 +206,83 @@ const OBI = {
     { id: 'abu',   label: 'Abu-abu', base: '#bdb6ba', ink: '#9c1b48', fold: '#9f979c' },
     { id: 'hitam', label: 'Hitam',  base: '#251a1f', ink: '#fbeb6f', fold: '#43343b' }
   ],
+
+  /* ---------- KOMUNITAS (layar 15, 16) — semua data = contoh rekaan ---------- */
+  GALLERY: [
+    { id: 'sahabat', w: 'sahabat', by: 'Dini',   likes: 12 },
+    { id: 'kopi',    w: 'kopi',    by: 'Bayu',   likes: 9 },
+    { id: 'hujan',   w: 'hujan',   by: 'Sari',   likes: 21 },
+    { id: 'pagi',    w: 'pagi',    by: 'Rafi',   likes: 7 },
+    { id: 'bumi',    w: 'bumi',    by: 'Nadia',  likes: 15 },
+    { id: 'laut',    w: 'laut',    by: 'Eko',    likes: 4 },
+    { id: 'rumah',   w: 'rumah',   by: 'Tika',   likes: 18 },
+    { id: 'senyum',  w: 'senyum',  by: 'Wira',   likes: 11 }
+  ],
+  /* Tanggal sengaja mendatang (9 dan 16 Jan 2027 = Sabtu, 10 Jan = Minggu). */
+  WORKSHOPS: [
+    { id: 'w1', date: 'Sab 9 Jan',  title: 'Menulis namamu',       place: 'Booth utama' },
+    { id: 'w2', date: 'Min 10 Jan', title: 'Aksara untuk desainer', place: 'Ruang workshop' },
+    { id: 'w3', date: 'Sab 16 Jan', title: 'Kelas keluarga',       place: 'Booth utama' }
+  ],
+  INSTAGRAM: 'https://www.instagram.com/aksara.obinobi/',
+  HASHTAG: '#aksaraobinobi',
+  MINAT: [ { id: 'belajar', label: 'Belajar' }, { id: 'workshop', label: 'Workshop' }, { id: 'kolaborasi', label: 'Kolaborasi' } ],
+
+  /* ---------- COLLABORATE (layar 17) ---------- */
+  SERVICES: [
+    { id: 'identitas', title: 'Kustomisasi identitas brand', desc: 'Aksara dan ornamen khas untuk logo dan materi dalam jangka waktu tertentu.' },
+    { id: 'video',     title: 'Video Konten Kemasan',        desc: 'Pembuatan video konten produk dalam aksara Obinobi.' },
+    { id: 'kampanye',  title: 'Kampanye',                    desc: 'Aktivasi di event dan media digital.' },
+    { id: 'kolab',     title: 'Kolaborasi produk',           desc: 'Edisi terbatas bersama brand.' }
+  ],
+  NEED_LICENSE: { id: 'lisensi', title: 'Lisensi penggunaan' },
+  INQUIRY_FLOW: ['Brief', 'Quotation', 'Kontrak', 'Invoice'],
+
+  /* ---------- LICENSE (layar 18) ----------
+     BUTUH KONFIRMASI ADE: seluruh isi ketentuan di bawah adalah DRAF umum industri IP (bukan dokumen hukum),
+     disusun dari bahan deck (pengunjung mengetik lewat keyboard, render oleh sistem Obinobi, hasil gambar untuk
+     penggunaan personal, font master tidak diunduh publik, penggunaan di luar layanan lewat lisensi, kontrak dan HKI untuk brand). */
+  LICENSES: [
+    { id: 'personal', title: 'Personal', badge: 'Gratis', badgeOn: true, desc: 'Hasil unduhan dari papan ketik untuk penggunaan pribadi.',
+      terms: [
+        'Hasil gambar (PNG) dari papan ketik boleh dipakai untuk keperluan pribadi dan nonkomersial, misalnya kartu ucapan, wallpaper, atau unggahan di akun pribadi.',
+        'Saat dibagikan, tulisan "dibuat dengan Aksara Obinobi" pada gambar tidak dihapus.',
+        'Tidak boleh dijual, dicetak massal, atau dipakai sebagai identitas usaha.',
+        'File font master tidak tersedia untuk diunduh. Hasil dibuat oleh sistem Obinobi.',
+        'Penggunaan di luar ketentuan ini memerlukan lisensi lain.' ] },
+    { id: 'komersial', title: 'Komersial terbatas', badge: 'Izin & invoice', desc: 'Penggunaan pada produk tertentu dengan izin tertulis.',
+      terms: [
+        'Berlaku untuk produk, jumlah, dan masa edar tertentu yang disebut dalam izin tertulis.',
+        'Izin diajukan sebelum produksi dan ditinjau oleh tim Obinobi.',
+        'Biaya lisensi ditagih lewat invoice sesuai ruang lingkup izin.',
+        'Hasil tulisan dibuat oleh sistem Obinobi. File font master tidak diserahkan.',
+        'Tidak boleh disublisensikan atau dialihkan ke pihak lain tanpa persetujuan tertulis.' ] },
+    { id: 'brand', title: 'Brand eksklusif', badge: 'Kontrak', desc: 'Kustomisasi identitas dan hak penggunaan lintas produk.', inquiry: true,
+      terms: [
+        'Mencakup kustomisasi identitas (aksara dan ornamen khas) untuk logo dan materi dalam jangka waktu tertentu.',
+        'Hak penggunaan lintas produk, wilayah, dan jangka waktu diatur dalam kontrak tertulis.',
+        'Kelengkapan HKI untuk brand diselesaikan bersama melalui kontrak.',
+        'Eksklusivitas hanya berlaku pada kategori dan masa yang disepakati. Hak atas sistem aksara tetap pada penciptanya.',
+        'Alur: brief, quotation, kontrak, invoice.' ] }
+  ],
+  LICENSE_NOTE: 'Contoh ketentuan untuk prototipe, bukan dokumen hukum.',
+  USE_RULES: [
+    'Pengunjung mengetik lewat keyboard di website.',
+    'Proses render dilakukan oleh sistem Obinobi.',
+    'Hasil gambar untuk penggunaan personal.',
+    'File font master tidak tersedia untuk unduhan publik.',
+    'Penggunaan di luar layanan melalui lisensi.'
+  ],
+  CONTACT: 'customerservice@obinobi.id',
+
   SHOP_SAMPLE: 'Rani',
   ORDER_NO: 'OBI-0142',                    /* tetap, sesuai slide */
   ORDER_ETA: '20 menit',
   QTY_MAX: 10,
   LIB: {
-    opentype: 'https://cdnjs.cloudflare.com/ajax/libs/opentype.js/1.3.4/opentype.min.js',
-    qr: 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'
+    /* Salinan lokal di folder lib/ dipakai lebih dulu (booth tanpa internet); CDN hanya cadangan. */
+    opentype: ['lib/opentype.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/opentype.js/1.3.4/opentype.min.js'],
+    qr: ['lib/qrcode.js', 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js']
   },
 
   /* ---------- Ukuran tinta aksara latar standby (hasil ukur dari font) ----------

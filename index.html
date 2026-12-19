@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#c4295d">
   <title>Obinobi · Simulasi booth</title>
   <link rel="preload" href="obinobi.otf" as="font" type="font/otf" crossorigin>
-  <link rel="stylesheet" href="style.css?v=20261219b">
+  <link rel="stylesheet" href="style.css?v=20261219d">
 </head>
 <body data-screen="awal">
 
@@ -212,7 +212,7 @@
         </div>
         <button class="btn big" type="button" data-go="shop">Pasang di produk →</button>
         <p class="fine">Hasil unduhan untuk penggunaan personal. Penggunaan di luar layanan memerlukan lisensi.</p>
-        <button class="linkbtn" type="button" data-go="lisensi">Lihat aturan lisensi</button>
+        <button class="linkbtn" type="button" data-go="license">Lihat aturan lisensi</button>
         <p class="msg" id="pngMsg" role="status" hidden></p>
       </div>
     </div>
@@ -299,13 +299,78 @@
     </div>
   </section>
 
-  <!-- Layar yang dibangun di tahap berikutnya -->
-  <section class="screen" id="s-soon" data-screen="soon" hidden>
-    <div class="soon card">
-      <p class="eyebrow" id="soonNo"></p>
-      <h1>Tahap berikutnya</h1>
-      <p id="soonText"></p>
-      <button class="btn yellow" type="button" data-go="discover">← Kembali ke Discover</button>
+  <!-- KOMUNITAS: layar 15 (galeri), 16 (gabung) -->
+  <section class="screen community" id="s-komunitas" data-screen="komunitas" hidden>
+
+    <!-- LAYAR 15 -->
+    <div class="cm" id="cm-galeri">
+      <div class="gtop">
+        <div>
+          <h1>Galeri karya pengunjung</h1>
+          <p class="shopsub">Tulisan dari pengunjung lain (contoh rekaan).</p>
+        </div>
+        <button class="btn" id="gAdd" type="button" data-cm="gadd">+ Tambahkan karyaku</button>
+      </div>
+      <div class="seg gseg" role="tablist" aria-label="Urutan galeri">
+        <button class="pill on" type="button" role="tab" data-cm="sort" data-v="baru" aria-selected="true">Terbaru</button>
+        <button class="pill" type="button" role="tab" data-cm="sort" data-v="pop" aria-selected="false">Terpopuler</button>
+      </div>
+      <div class="ggrid" id="ggrid"></div>
+      <div class="crosslink"><button class="btn small yellow" type="button" data-go="gabung">Gabung komunitas Obinobi →</button></div>
+    </div>
+
+    <!-- LAYAR 16 -->
+    <div class="cm" id="cm-gabung" hidden>
+      <h1>Gabung komunitas Obinobi</h1>
+      <p class="shopsub">Menulis bersama membuat aksara ini hidup.</p>
+      <div class="cols3">
+        <div class="pcol">
+          <h2>Workshop menulis</h2>
+          <div id="wsList" class="wslist"></div>
+        </div>
+        <div class="pcol">
+          <h2>Ikuti di Media Sosial</h2>
+          <a class="btn wide" id="btnIg" role="button" data-nodelay target="_blank" rel="noopener">Instagram</a>
+          <button class="btn wide" type="button" data-cm="tiktok">TikTok</button>
+          <button class="btn wide" type="button" data-cm="share">Bagikan tautan</button>
+          <p class="fine">Tagar contoh: <b>#aksaraobinobi</b> (rekaan).</p>
+          <div class="qrline"><div class="qr" id="cmQr" role="img" aria-label="Kode QR simulasi berisi alamat prototipe"></div><small>QR simulasi (berisi alamat prototipe)</small></div>
+        </div>
+        <div class="pcol" id="joinCol"></div>
+      </div>
+      <div class="crosslink"><button class="btn small yellow" type="button" data-go="galeri">← Lihat galeri karya</button></div>
+    </div>
+  </section>
+
+  <!-- COLLABORATE: layar 17 -->
+  <section class="screen collab" id="s-collab" data-screen="collab" hidden>
+    <h1>Obinobi untuk brand</h1>
+    <p class="shopsub">Identitas visual berbasis aksara untuk brand.</p>
+    <div class="cbwrap">
+      <div class="cbleft">
+        <div class="svclist" id="svcList"></div>
+        <p class="eyebrow">Portofolio (contoh)</p>
+        <div class="pfgrid">
+          <div class="pf"><span>Proyek 1 · contoh</span></div>
+          <div class="pf"><span>Proyek 2 · contoh</span></div>
+          <div class="pf"><span>Proyek 3 · contoh</span></div>
+        </div>
+        <p class="fine light">Foto proyek menyusul.</p>
+      </div>
+      <div class="paycard cbform" id="cbForm"></div>
+    </div>
+  </section>
+
+  <!-- LICENSE: layar 18 -->
+  <section class="screen license" id="s-license" data-screen="license" hidden>
+    <h1>Lisensi dan aturan penggunaan</h1>
+    <p class="shopsub">Agar aksara dan identitas Obinobi tetap terjaga.</p>
+    <div class="cbwrap">
+      <div class="lclist" id="lcList"></div>
+      <div class="lcright">
+        <div class="paycard"><h2>Aturan penggunaan</h2><ul class="urules" id="rulesList"></ul></div>
+        <div class="paycard"><h2>Hubungi tim Obinobi</h2><p>Kontak: <b id="contactMail"></b> <span class="fine">(contoh rekaan)</span></p><button class="btn yellow" type="button" data-cm="ajukan">Ajukan lisensi</button></div>
+      </div>
     </div>
   </section>
 
@@ -332,6 +397,13 @@
 </div>
 <button class="btn yellow cartchip" id="cartChip" type="button" data-sh="tocart" hidden></button>
 
+<!-- Lembar info (detail karya galeri, ketentuan lisensi) -->
+<div class="sheet-scrim" id="infoScrim"></div>
+<div class="sheet infosheet" id="infoSheet" role="dialog" aria-modal="true" aria-label="Detail" aria-hidden="true">
+  <div class="sheet-head"><span class="sheet-grip" aria-hidden="true"></span><span class="ttl" id="infoTtl"></span><button class="close" id="infoClose" type="button" aria-label="Tutup"><span class="ico" data-icon="close"></span></button></div>
+  <div class="sheet-body" id="infoBody"></div>
+</div>
+
 <!-- PNG hasil ekspor -->
 <div class="sheet-scrim" id="pngScrim"></div>
 <div class="pngmodal" id="pngModal" role="dialog" aria-modal="true" aria-label="Hasil PNG" aria-hidden="true">
@@ -344,7 +416,7 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastTxt"></span><button class="linkbtn" id="toastLink" type="button" data-go="galeri">Lihat galeri</button></div>
 
-<script src="data.js?v=20261219b"></script>
-<script src="script.js?v=20261219b"></script>
+<script src="data.js?v=20261219d"></script>
+<script src="script.js?v=20261219d"></script>
 </body>
 </html>

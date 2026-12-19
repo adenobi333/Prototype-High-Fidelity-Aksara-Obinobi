@@ -1,3 +1,70 @@
+# Simulasi booth Aksara Obinobi (prototipe high-fidelity)
+
+Prototipe web untuk simulasi booth **Aksara Obinobi** (tugas S2 Desain Layanan). Dirancang untuk iPad (landscape), tetap nyaman di portrait dan ponsel. HTML, CSS, dan JavaScript murni, tanpa build dan tanpa backend.
+
+> **Semua data, harga, stok, tanggal, formulir, pembayaran, dan nomor pesanan di prototipe ini adalah SIMULASI ("contoh rekaan").**
+> Tidak ada pembayaran sungguhan. Tidak ada data pribadi yang disimpan atau dikirim. Semua isian hanya hidup di memori halaman dan hilang saat reset.
+
+## Cara menjalankan
+- **Lokal:** buka folder ini lewat server statis apa pun, misalnya `python3 -m http.server 8000`, lalu buka `http://localhost:8000/`. (Membuka `index.html` langsung dari file kadang menahan pemuatan font dan library.)
+- **GitHub Pages:** unggah semua file di bawah ini ke akar repo dalam **satu commit**, lalu aktifkan Pages. Jalur file memakai huruf besar-kecil yang tepat (relatif, tanpa awalan `/`).
+- **Tanpa internet di booth:** library sudah disalin ke `lib/`, jadi prototipe jalan offline. CDN hanya cadangan bila file lokal tidak ada.
+- Setelah mengganti file, muat ulang Safari tanpa cache. Tag `<script>` dan `<link>` di `index.html` memakai penanda versi (`?v=`). Naikkan nilainya setiap kali ada pembaruan.
+- Parameter uji: `?idle=5` memendekkan reset idle menjadi 5 detik.
+
+## Struktur file
+| File | Isi |
+| --- | --- |
+| `index.html` | Kerangka semua layar, lembar (sheet), modal PNG, toast |
+| `style.css` | Seluruh gaya (raspberry, tombol timbul, kuning = aktif) |
+| `script.js` | Router, state, standby, Learn, Create, Shop, Komunitas, Collaborate, License, reset idle |
+| `data.js` | Semua data contoh (huruf, kata, produk, galeri, workshop, lisensi, teks) |
+| `obinobi.otf` | Font Obinobi (ligatur `liga` dan `dlig`) |
+| `lib/opentype.min.js` | opentype.js 1.3.4 (cadangan ekspor PNG, jalur 2) |
+| `lib/qrcode.js` | qrcode-generator 1.4.4 (kode QR simulasi) |
+| `audio/*.mp3` | Opsional. Bila tidak ada, suara memakai sintesis suara browser |
+
+## Layar dan rute
+Navigasi memakai hash pada satu halaman. Membuka rute mana pun langsung, atau memakai tombol Back browser, aman. Rute yang tidak dikenal kembali ke standby.
+
+| No | Layar | Rute |
+| --- | --- | --- |
+| 1 | Standby | `#/standby` |
+| 2 | Discover | `#/discover` |
+| 3 | Cerita Obinobi | `#/cerita` |
+| 4 | Learn: Sistem tulis | `#/sistem-tulis` |
+| 5 | Learn: Huruf (lembar detail huruf) | `#/huruf`, `#/huruf/<huruf>` |
+| 6 | Learn: Suku kata | `#/suku-kata` |
+| 8 | Create: papan ketik | `#/create` |
+| 9 | Create: pilih gaya | `#/create/gaya` |
+| 10 | Create: hasil dan unduh PNG | `#/create/hasil` |
+| 11 | Shop: katalog | `#/shop` |
+| 12 | Shop: personalisasi | `#/shop/personalisasi` |
+| 13 | Shop: pesananmu | `#/shop/pesanan` |
+| 14 | Shop: konfirmasi | `#/shop/konfirmasi` (butuh pesanan; bila tidak ada, kembali ke katalog) |
+| 15 | Komunitas: galeri karya | `#/komunitas/galeri`, detail `#/komunitas/galeri/<id>` |
+| 16 | Komunitas: gabung | `#/komunitas/gabung` |
+| 17 | Collaborate: untuk brand | `#/collaborate` |
+| 18 | License: aturan lisensi | `#/license`, ketentuan `#/license/<personal|komersial|brand>` |
+
+Create layar 9 dan 10 butuh teks. Bila teks kosong, rute itu dialihkan ke papan ketik.
+
+## Perilaku penting
+- **State sesi bersama** (teks dan gaya Create, galeri karya sesi, keranjang, pesanan, suka, pendaftaran workshop, isian formulir) hanya ada di memori.
+- **Reset 60 detik** tanpa sentuhan mengosongkan semuanya dan kembali ke standby. Status mute suara tidak ikut direset.
+- **Umpan balik tombol:** setiap tombol memberi efek tekan (`.is-pressed`). Aksi dijalankan sekitar 150 ms kemudian supaya efek terlihat saat layar direkam. Pengecualian: `data-nodelay` (misalnya tombol papan ketik) dan `data-nopress`.
+- **PNG:** pratinjau dan hasil ekspor memakai satu fungsi komposisi. Jalur 1 memakai SVG dengan font tertanam. Jalur 2 (opentype.js) otomatis dipakai bila ligatur tidak muncul di Safari.
+- **Formulir** (minat komunitas, inquiry brand): validasi ringan (nama wajib, format e-mail sederhana) lalu konfirmasi. Tidak ada pengiriman.
+- **Instagram** pada layar 16 membuka tab baru ke `instagram.com/aksara.obinobi` (butuh internet). TikTok belum terhubung dan hanya menampilkan toast.
+- Teks ketentuan lisensi adalah **contoh draf untuk prototipe, bukan dokumen hukum**.
+
+## Catatan pengembangan
+- Aksara hanya lewat class `.aks`. Jangan beri `letter-spacing`, `text-transform`, atau `word-break` pada aksara (memutus ligatur).
+- Hal yang belum dikonfirmasi ditandai `BUTUH KONFIRMASI ADE` di komentar kode.
+- Sebelum acara: unggah file, buka di iPad, lalu uji alur penuh dari standby sampai "Mulai ulang".
+
+---
+
 
 # Acuan teknis Aksara Obinobi untuk prompt
 
