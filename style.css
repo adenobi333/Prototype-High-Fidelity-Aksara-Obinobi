@@ -474,7 +474,7 @@ h3 { font-size: 1.2em; font-weight: 800; }
 .mon-aks.pulse .aks { animation: monpulse .42s ease-out; }
 @keyframes monpulse { 0% { transform: scale(1); text-shadow: 0 0 0 rgba(251,235,111,0); } 30% { transform: scale(1.045); text-shadow: 0 0 .22em rgba(251,235,111,1); } 100% { transform: scale(1); text-shadow: 0 0 0 rgba(251,235,111,0); } }
 .mon-latin { font-size: clamp(16px, 2.1vw, 22px); color: var(--ink-soft); min-height: 1.5em; word-break: break-word; }
-.mon-latin .ph { opacity: .5; }
+.mon-latin .phold { opacity: .55; }
 .mon-latin .cur { display: inline-block; width: 2px; height: 1.15em; background: var(--ink); margin-left: 3px; vertical-align: -.2em; animation: blink 1s steps(2, start) infinite; }
 .mon-latin .nw { background: var(--yellow); border-radius: 4px; }
 @keyframes blink { to { visibility: hidden; } }
@@ -596,3 +596,133 @@ input[type="range"]:focus-visible { outline: 3px solid var(--yellow); outline-of
   .opts3 { gap: 6px; }
   .qrbox { flex-wrap: wrap; }
 }
+
+/* ==========================================================================
+   SHOP (layar 11–14). Semua harga dan stok = contoh rekaan.
+   ========================================================================== */
+.shop { padding-top: clamp(8px, 1.4vw, 16px); padding-bottom: 110px; }
+.sv { min-height: calc(var(--vh) - var(--hh) - 24px); }
+.toast .linkbtn[hidden] { display: none; }
+.tagflat { display: inline-block; font-size: .78em; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--yellow); border: 2px dashed rgba(251, 235, 111, .7); border-radius: 999px; padding: 3px 12px; }
+.fine.light { color: rgba(255, 255, 255, .9); font-size: .85em; }
+
+/* --- layar 11 --- */
+.shophead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.shophead h1 { font-size: clamp(30px, 4vw, 52px); }
+.shopsub { margin: 2px 0 12px; opacity: .95; }
+.samplenote { margin: -4px 0 12px; font-size: .9em; background: rgba(255, 255, 255, .14); border-radius: 16px; padding: 4px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
+.samplenote .linkbtn { color: var(--yellow); min-height: 36px; }
+.pgrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(8px, 1.2vw, 16px); align-items: stretch; }
+.pcard { background: var(--panel); color: var(--ink); border-radius: 26px; padding: 10px; display: grid; gap: 4px; align-content: start; justify-items: stretch; text-align: left; }
+.pthumb { aspect-ratio: 1; background: #f1e8ec; border-radius: 18px; overflow: hidden; margin-bottom: 4px; }
+.pthumb svg { display: block; width: 100%; height: 100%; }
+.pcard .pn { font-size: 1.05em; padding: 0 4px; }
+.pcard .pp { font-weight: 800; color: var(--bg); padding: 0 4px; }
+.pcard small { color: var(--ink-soft); padding: 0 4px; font-size: .78em; }
+.pcard .btn { margin: 6px 0 2px; min-height: 46px; padding: 0 10px; font-size: .92em; }
+.pcard .stk { text-align: center; opacity: .7; }
+.shopbar { margin-top: clamp(10px, 1.6vw, 18px); background: var(--panel); color: var(--ink); border-radius: 18px; padding: 12px 18px; font-weight: 600; font-size: .95em; }
+.cartchip { position: fixed; z-index: 60; right: max(var(--padR), 16px); bottom: calc(20px + env(safe-area-inset-bottom)); min-height: 58px; }
+.cartchip[hidden] { display: none; }
+
+/* --- layar 12 --- */
+.custview { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(14px, 2.4vw, 32px); align-items: start; }
+.pvbox { aspect-ratio: 1; max-height: calc(var(--vh) - var(--hh) - 90px); width: 100%; background: #f1e8ec; border-radius: 26px; overflow: hidden; margin: 0 auto; }
+.pvbox svg { display: block; width: 100%; height: 100%; }
+.custview .stage { justify-items: center; }
+.custview .stage .cap { justify-self: start; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 46px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--bg); color: #fff; font-weight: 800; box-shadow: var(--raise-sm); }
+.chip[aria-pressed="true"] { background: var(--yellow); color: var(--ink); }
+.chip.flat { display: inline-flex; align-items: center; box-shadow: none; background: rgba(255, 255, 255, .14); }
+.txtcard { background: var(--panel); color: var(--ink); border-radius: 20px; padding: 6px 10px 6px 16px; display: flex; align-items: center; gap: 12px; min-height: 76px; }
+.txtcard .aks { font-size: 44px; line-height: 1.7; color: var(--bg); }
+.txtcard .lat { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.txtcard .lat.phold { color: var(--ink-soft); font-weight: 600; }
+.swatches { display: flex; gap: 14px; }
+.sw { width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--c); box-shadow: var(--raise-sm), inset 0 0 0 3px rgba(88, 46, 66, .25); }
+.sw[aria-pressed="true"] { outline: 5px solid var(--yellow); outline-offset: 2px; }
+.qtyrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.stepper { display: inline-flex; align-items: center; background: var(--panel); color: var(--ink); border-radius: 999px; padding: 4px; gap: 4px; }
+.stepper button { width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--bg); color: #fff; font-size: 1.4em; font-weight: 800; line-height: 1; box-shadow: var(--raise-sm); }
+.stepper output { min-width: 42px; text-align: center; font-weight: 800; font-size: 1.15em; }
+.stepper.sm button { width: 36px; height: 36px; font-size: 1.15em; }
+.stepper.sm output { min-width: 30px; }
+.qtyrow .price { font-size: 1.7em; }
+#cuAdd { margin-top: 4px; }
+
+/* --- layar 13 --- */
+.cartview h1 { font-size: clamp(30px, 4vw, 52px); margin-bottom: 10px; }
+.cartwrap { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(14px, 2.4vw, 32px); align-items: start; }
+.cartleft { display: grid; gap: 10px; justify-items: start; }
+.cartcard { width: 100%; background: var(--panel); color: var(--ink); border-radius: 26px; padding: 8px 14px 14px; }
+.crow { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto 100px; gap: 10px 12px; align-items: center; padding: 10px 0; border-bottom: 2px solid rgba(196, 41, 93, .12); }
+.crow.chead { grid-template-columns: minmax(0, 1fr) auto 100px; font-size: .78em; letter-spacing: .1em; text-transform: uppercase; font-weight: 800; color: var(--ink-soft); }
+.crow.chead .c-q { width: 150px; text-align: center; }
+.cthumb { width: 64px; height: 64px; border-radius: 14px; background: #f1e8ec; overflow: hidden; }
+.cthumb svg { display: block; width: 100%; height: 100%; }
+.cname { display: grid; min-width: 0; }
+.cname small { color: var(--ink-soft); }
+.c-q { display: flex; align-items: center; gap: 6px; width: 150px; justify-content: flex-end; }
+.c-p { text-align: right; }
+.trash { width: 40px; height: 40px; border: 0; border-radius: 50%; background: #fff; color: var(--bg); box-shadow: var(--raise-sm); display: grid; place-items: center; }
+.trash .ico { width: 20px; height: 20px; }
+.ctot { display: grid; gap: 4px; padding-top: 10px; }
+.ctot > div { display: flex; justify-content: space-between; color: var(--ink-soft); }
+.ctot .grand { color: var(--ink); font-size: 1.35em; }
+.cartempty { display: grid; justify-items: center; gap: 14px; padding: 34px 10px; font-size: 1.2em; }
+.paycard { background: var(--panel); color: var(--ink); border-radius: 26px; padding: 18px; display: grid; gap: 10px; }
+.paycard h2 { font-size: 1.25em; color: var(--ink); }
+.paycard .fine { color: var(--ink-soft); font-size: .85em; }
+.radios { display: grid; gap: 8px; }
+.radio { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; border: 0; border-radius: 16px; background: #fff; color: var(--ink); font-weight: 700; text-align: left; box-shadow: var(--raise-sm); }
+.radio .dot { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--bg); flex: none; }
+.radio[aria-checked="true"] { background: var(--yellow-soft); outline: 4px solid var(--yellow); }
+.radio[aria-checked="true"] .dot { background: radial-gradient(var(--bg) 0 45%, transparent 50%); }
+.fld { font-size: .78em; letter-spacing: .1em; text-transform: uppercase; font-weight: 800; color: var(--ink-soft); margin-top: 4px; }
+.txt { width: 100%; min-height: 52px; border: 0; border-radius: 16px; padding: 0 16px; font: inherit; font-size: 1.05em; font-weight: 700; color: var(--ink); background: #fff; box-shadow: inset 3px 3px 8px rgba(96, 8, 40, .22); -webkit-user-select: text; user-select: text; }
+.txt:focus { outline: 4px solid var(--yellow); }
+
+/* --- layar 14 --- */
+.doneview { display: grid; justify-items: center; align-content: start; text-align: center; gap: 6px; padding-top: clamp(6px, 3vh, 36px); }
+.doneview h1 { font-size: clamp(30px, 4vw, 52px); }
+.donesub { opacity: .95; margin-bottom: 8px; }
+.okmark { width: 96px; height: 96px; }
+.okmark circle { fill: var(--yellow); stroke: none; transform-origin: 50% 50%; }
+.okmark path { fill: none; stroke: var(--ink); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 60; stroke-dashoffset: 60; }
+.okmark.go circle { animation: okpop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+.okmark.go path { animation: okdraw .45s .25s ease-out forwards; }
+@keyframes okpop { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes okdraw { to { stroke-dashoffset: 0; } }
+.ticket { background: var(--panel); color: var(--ink); border-radius: 26px; padding: 18px 22px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px 26px; text-align: left; max-width: 640px; width: 100%; }
+.ticket .qr { width: 150px; height: 150px; flex: none; background: #fff; padding: 8px; border-radius: 12px; display: grid; place-items: center; font-size: .8em; color: var(--ink-soft); }
+.ticket .qr svg { width: 100%; height: 100%; display: block; }
+.tinfo { display: grid; gap: 2px; min-width: 200px; }
+.ono { font-size: clamp(34px, 5vw, 54px); line-height: 1.1; color: var(--ink); letter-spacing: .01em; }
+.tinfo .fine { color: var(--ink-soft); font-size: .85em; }
+.donebtns { width: min(100%, 640px); margin-top: 14px; }
+
+@media (max-width: 899px), (orientation: portrait) {
+  .pgrid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  .custview, .cartwrap { grid-template-columns: 1fr; }
+  .pvbox { max-height: 62vw; max-height: min(62vw, 520px); }
+}
+@media (max-width: 560px) {
+  .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .crow { grid-template-columns: 52px minmax(0, 1fr) auto; }
+  .crow .c-p { grid-column: 2 / 4; text-align: right; }
+  .crow.chead { grid-template-columns: minmax(0, 1fr) auto; }
+  .crow.chead .c-q { display: none; }
+  .cthumb { width: 52px; height: 52px; }
+  .c-q { width: auto; }
+  .txtcard .aks { font-size: 36px; }
+  .donebtns { grid-template-columns: 1fr; }
+}
+
+/* --- lembar papan ketik di Shop --- */
+#kbScrim { z-index: 85; }
+.kbsheet { z-index: 90; }
+.kbsheet .sheet-head { justify-content: center; }
+.kbsheet .sheet-head .close { position: absolute; right: 14px; top: 12px; }
+.kbsheet .monitor { height: clamp(120px, 21vh, 210px); }
+.kbsheet .sugbar .btn { min-height: 52px; }

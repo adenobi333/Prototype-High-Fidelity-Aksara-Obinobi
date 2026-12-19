@@ -40,7 +40,7 @@ const OBI = {
         { id: 'huruf',        label: 'Huruf',        go: 'huruf' },
         { id: 'suku-kata',    label: 'Suku kata',    go: 'suku-kata' } ] },
     { id: 'create',      label: 'Create',      icon: 'pen',       go: 'create' },
-    { id: 'shop',        label: 'Shop',        icon: 'bag',       go: 'katalog' },
+    { id: 'shop',        label: 'Shop',        icon: 'bag',       go: 'shop' },
     { id: 'komunitas',   label: 'Komunitas',   icon: 'people',    go: 'galeri' },
     { id: 'collaborate', label: 'Collaborate', icon: 'handshake', go: 'brand' },
     { id: 'license',     label: 'License',     icon: 'doc',       go: 'lisensi' }
@@ -104,10 +104,6 @@ const OBI = {
   /* Layar yang dibangun di tahap berikutnya (placeholder) */
   SOON: {
     /* Create (layar 8–10) sudah dibangun; sisanya placeholder */
-    katalog:      { n: 11, title: 'Katalog produk',        stage: 'shop',        stageLabel: 'Shop' },
-    personalisasi:{ n: 12, title: 'Personalisasi produk',  stage: 'shop',        stageLabel: 'Shop' },
-    pesanan:      { n: 13, title: 'Ringkasan pesanan',     stage: 'shop',        stageLabel: 'Shop' },
-    konfirmasi:   { n: 14, title: 'Konfirmasi pesanan',    stage: 'shop',        stageLabel: 'Shop' },
     galeri:       { n: 15, title: 'Galeri karya',          stage: 'komunitas',   stageLabel: 'Komunitas' },
     komunitas:    { n: 16, title: 'Gabung komunitas',      stage: 'komunitas',   stageLabel: 'Komunitas' },
     brand:        { n: 17, title: 'Untuk brand',           stage: 'collaborate', stageLabel: 'Collaborate' },
@@ -199,6 +195,27 @@ const OBI = {
   LAYOUTS: [ { id: 'satu', label: 'Satu baris' }, { id: 'tumpuk', label: 'Bertumpuk' }, { id: 'bingkai', label: 'Berbingkai' } ],
   BGS: [ { id: 'polos', label: 'Polos' }, { id: 'garis', label: 'Garis' }, { id: 'titik', label: 'Titik' } ],
   WATERMARK: 'dibuat dengan Aksara Obinobi · @aksara.obinobi',
+
+  /* ---------- SHOP (layar 11–14) ----------
+     Semua harga dan stok adalah CONTOH REKAAN. Area = kotak tulisan pada ilustrasi (kanvas 600 × 600).
+     BUTUH KONFIRMASI ADE: ukuran tetap produk selain kaos (dikira-kira sesuai produk biasa) dan posisi area tulisan. */
+  PRODUCTS: [
+    { id: 'kaos',      name: 'Kaos custom',     chip: 'Kaos',           price: 195000, sizes: ['S', 'M', 'L', 'XL'], where: 'pada dada',          area: { x: 190, y: 185, w: 220, h: 210 } },
+    { id: 'print',     name: 'Art print A3',    chip: 'Art print',      price: 95000,  fixed: 'A3',           where: 'di tengah poster',   area: { x: 175, y: 160, w: 250, h: 280 } },
+    { id: 'badge',     name: 'Badge',           chip: 'Badge',          price: 55000,  fixed: '6 × 4,5 cm',   where: 'di tengah badge',    area: { x: 165, y: 205, w: 270, h: 190 } },
+    { id: 'stiker',    name: 'Stiker',          chip: 'Stiker',         price: 20000,  fixed: '7 × 7 cm',     where: 'di tengah stiker',   area: { x: 135, y: 135, w: 290, h: 250 } },
+    { id: 'gantungan', name: 'Gantungan kunci', chip: 'Gantungan kunci', price: 50000, fixed: '5 × 6 cm',     where: 'di tengah gantungan', area: { x: 190, y: 300, w: 220, h: 190 } }
+  ],
+  /* ink = warna aksara otomatis kontras: raspberry di terang, kuning di hitam. fold = lipatan stiker. */
+  COLORS: [
+    { id: 'putih', label: 'Putih',  base: '#ffffff', ink: '#c4295d', fold: '#e4dbe0' },
+    { id: 'abu',   label: 'Abu-abu', base: '#bdb6ba', ink: '#9c1b48', fold: '#9f979c' },
+    { id: 'hitam', label: 'Hitam',  base: '#251a1f', ink: '#fbeb6f', fold: '#43343b' }
+  ],
+  SHOP_SAMPLE: 'Rani',
+  ORDER_NO: 'OBI-0142',                    /* tetap, sesuai slide */
+  ORDER_ETA: '20 menit',
+  QTY_MAX: 10,
   LIB: {
     opentype: 'https://cdnjs.cloudflare.com/ajax/libs/opentype.js/1.3.4/opentype.min.js',
     qr: 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'

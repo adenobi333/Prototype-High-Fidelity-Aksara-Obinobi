@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#c4295d">
   <title>Obinobi · Simulasi booth</title>
   <link rel="preload" href="obinobi.otf" as="font" type="font/otf" crossorigin>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261219b">
 </head>
 <body data-screen="awal">
 
@@ -177,6 +177,7 @@
           <span class="lbl">Saran kata</span>
           <div class="sugs" id="sugs"></div>
           <button class="btn yellow gostyle" id="toStyle" type="button" disabled>Pilih gaya →</button>
+          <button class="btn yellow gostyle" id="kbDone" type="button" hidden>Selesai</button>
         </div>
       </div>
     </div>
@@ -209,10 +210,91 @@
           <div class="qr" id="qr" role="img" aria-label="Kode QR simulasi"></div>
           <div><b>Kirim ke ponsel</b><p>Pindai kode ini dengan kamera ponselmu untuk membawa hasilnya.</p><p class="fine">QR hanya simulasi (berisi alamat prototipe).</p></div>
         </div>
-        <button class="btn big" type="button" data-go="katalog">Pasang di produk →</button>
+        <button class="btn big" type="button" data-go="shop">Pasang di produk →</button>
         <p class="fine">Hasil unduhan untuk penggunaan personal. Penggunaan di luar layanan memerlukan lisensi.</p>
         <button class="linkbtn" type="button" data-go="lisensi">Lihat aturan lisensi</button>
         <p class="msg" id="pngMsg" role="status" hidden></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SHOP: layar 11 (katalog), 12 (personalisasi), 13 (pesanan), 14 (konfirmasi) -->
+  <section class="screen shop" id="s-shop" data-screen="shop" hidden>
+
+    <!-- LAYAR 11 -->
+    <div class="sv" id="sv-cat">
+      <div class="shophead">
+        <h1>Pilih produk</h1><span class="tagflat">contoh rekaan</span>
+      </div>
+      <p class="shopsub">Semua produk memakai tulisanmu sendiri.</p>
+      <p class="samplenote" id="catNote" hidden>Memakai contoh. Tulis namamu di <button class="linkbtn" type="button" data-go="create">Create</button> untuk menggantinya.</p>
+      <div class="pgrid" id="pgrid"></div>
+      <div class="shopbar">Ambil pesananmu di kasir booth. Pembayaran dilakukan di tempat (simulasi).</div>
+    </div>
+
+    <!-- LAYAR 12 -->
+    <div class="sv custview" id="sv-cust" hidden>
+      <div class="stage"><div class="pvbox" id="cuPreview"></div><p class="cap" id="cuCap"></p></div>
+      <div class="ctrls">
+        <p class="eyebrow">Produk</p>
+        <div class="chips" id="cuChips" role="group" aria-label="Produk"></div>
+        <p class="eyebrow">Tulisan</p>
+        <div class="txtcard" id="cuText"></div>
+        <p class="eyebrow" id="cuSizeLbl">Ukuran</p>
+        <div class="chips" id="cuSizes" role="group" aria-label="Ukuran"></div>
+        <p class="eyebrow" id="cuColLbl">Warna dasar</p>
+        <div class="swatches" id="cuColors" role="group" aria-label="Warna dasar"></div>
+        <p class="eyebrow">Jumlah</p>
+        <div class="qtyrow">
+          <div class="stepper"><button type="button" data-sh="qty-" data-nodelay aria-label="Kurangi jumlah">−</button><output id="cuQty" aria-live="polite">1</output><button type="button" data-sh="qty+" data-nodelay aria-label="Tambah jumlah">+</button></div>
+          <b class="price" id="cuPrice"></b><span class="tagflat">contoh rekaan</span>
+        </div>
+        <button class="btn yellow big" id="cuAdd" type="button" data-sh="add">Tambah ke pesanan</button>
+      </div>
+    </div>
+
+    <!-- LAYAR 13 -->
+    <div class="sv cartview" id="sv-cart" hidden>
+      <h1>Pesananmu</h1>
+      <div class="cartwrap">
+        <div class="cartleft">
+          <div class="cartcard" id="cartCard"></div>
+          <p class="fine light">Harga adalah contoh rekaan.</p>
+          <button class="btn" type="button" data-sh="tocat">← Tambah produk</button>
+        </div>
+        <div class="paycard">
+          <h2>Pembayaran</h2>
+          <div class="radios" role="radiogroup" aria-label="Metode pembayaran">
+            <button class="radio" type="button" role="radio" data-sh="pay" data-v="kasir" aria-checked="true"><span class="dot"></span>Bayar di kasir booth</button>
+            <button class="radio" type="button" role="radio" data-sh="pay" data-v="qris" aria-checked="false"><span class="dot"></span>QRIS (simulasi)</button>
+          </div>
+          <label class="fld" for="payName">Nama untuk pengambilan</label>
+          <input class="txt" id="payName" type="text" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false">
+          <p class="fine">Ini simulasi. Tidak ada pembayaran sungguhan dan tidak ada data pribadi yang disimpan.</p>
+          <button class="btn yellow big" id="btnOrder" type="button" data-sh="order" disabled>Buat pesanan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LAYAR 14 -->
+    <div class="sv doneview" id="sv-done" hidden>
+      <svg class="okmark" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36"/><path d="M24 41 l11 11 l22 -24"/></svg>
+      <h1>Pesanan dibuat</h1>
+      <p class="donesub">Tunjukkan kode ini ke kasir booth.</p>
+      <div class="ticket">
+        <div class="qr" id="orderQr" role="img" aria-label="Kode QR simulasi berisi nomor pesanan"></div>
+        <div class="tinfo">
+          <p class="eyebrow dark">Nomor pesanan</p>
+          <b class="ono" id="orderNo"></b>
+          <p id="orderName"></p>
+          <p>Perkiraan siap diambil: <span id="orderEta"></span></p>
+          <p class="fine" id="orderPay" hidden>Pembayaran QRIS disimulasikan, tidak ada transaksi.</p>
+          <p class="fine">Pesanan contoh rekaan.</p>
+        </div>
+      </div>
+      <div class="row2 donebtns">
+        <button class="btn" type="button" data-go="galeri">Lihat galeri karya</button>
+        <button class="btn yellow" type="button" data-sh="restart">Mulai ulang</button>
       </div>
     </div>
   </section>
@@ -242,6 +324,14 @@
   <div class="sheet-body" id="sheetBody"></div>
 </div>
 
+<!-- Lembar papan ketik (Shop layar 12: "Ganti" tulisan) -->
+<div class="sheet-scrim" id="kbScrim"></div>
+<div class="sheet kbsheet" id="kbSheet" role="dialog" aria-modal="true" aria-label="Ganti tulisan" aria-hidden="true">
+  <div class="sheet-head"><span class="sheet-grip" aria-hidden="true"></span><span class="ttl">Ganti tulisan</span><button class="close" id="kbClose" type="button" aria-label="Tutup"><span class="ico" data-icon="close"></span></button></div>
+  <div class="sheet-body" id="kbSheetBody"></div>
+</div>
+<button class="btn yellow cartchip" id="cartChip" type="button" data-sh="tocart" hidden></button>
+
 <!-- PNG hasil ekspor -->
 <div class="sheet-scrim" id="pngScrim"></div>
 <div class="pngmodal" id="pngModal" role="dialog" aria-modal="true" aria-label="Hasil PNG" aria-hidden="true">
@@ -254,7 +344,7 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastTxt"></span><button class="linkbtn" id="toastLink" type="button" data-go="galeri">Lihat galeri</button></div>
 
-<script src="data.js"></script>
-<script src="script.js"></script>
+<script src="data.js?v=20261219b"></script>
+<script src="script.js?v=20261219b"></script>
 </body>
 </html>
