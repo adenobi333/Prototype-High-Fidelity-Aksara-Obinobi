@@ -302,7 +302,7 @@ const OBI = {
   /* Gaya hasil (layar 9) */
   STYLE_DEFAULT: { tataLetak: 'horizontal', ukuran: 1, bingkai: { aktif: false, gaya: 'satu', warna: '#C4295D' }, warnaAksara: '#C4295D',
                    latar: { tipe: 'polos', warna: '#FEF9D0', transparan: false }, rasio: '1:1' },
-  TATA_LETAK: [ { id: 'horizontal', label: 'Horizontal' }, { id: 'vertikal', label: 'Vertikal' }, { id: 'kotak', label: 'Kotak' }, { id: 'melingkar', label: 'Melingkar' } ],
+  TATA_LETAK: [ { id: 'horizontal', label: 'Horizontal' }, { id: 'vertikal', label: 'Vertikal' }, { id: 'kotak', label: 'Persegi' }, { id: 'melingkar', label: 'Melingkar' } ],
   BINGKAI: [ { id: 'satu', label: 'Satu garis' }, { id: 'dua', label: 'Dua garis' }, { id: 'organik', label: 'Garis organik' } ],
   POLA: [ { id: 'polos', label: 'Polos' }, { id: 'garis', label: 'Garis' }, { id: 'titik', label: 'Titik' } ],
   RASIO: [ { id: '1:1', label: '1:1', sub: 'Persegi' }, { id: '4:5', label: '4:5', sub: 'Potret' }, { id: '9:16', label: 'Cerita 9:16', sub: 'Layar penuh' } ],

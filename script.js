@@ -1452,34 +1452,77 @@ function layVertikal(words, bw, bh) {
   cols.forEach(c => { c.w = Math.max(...c.words.map(wd => Math.max(...wd.cells.map(k => k.w)))); });
   const W = cols.reduce((a, c) => a + c.w, 0) + CG * (cols.length - 1);
   if (W > bw) return null;
-  const items = []; let x = W / 2;                                    // kolom pertama di kanan
+  const items = []; let x = -W / 2;                                   // kolom pertama di kiri, berikutnya ke kanan
   cols.forEach(c => {
-    const cx = x - c.w / 2; let y = -c.h / 2;
+    const cx = x + c.w / 2; let y = -c.h / 2;
     c.words.forEach((wd, wi) => {
       wd.cells.forEach((k, ki) => { items.push({ m: k, ax: cx, ay: y - k.y1, rot: 0 }); y += k.h + (ki < wd.cells.length - 1 ? GY : 0); });
       if (wi < c.words.length - 1) y += SPW;
     });
-    x -= c.w + CG;
+    x += c.w + CG;
   });
   return { items };
 }
-function layKotak(words, bw, bh) {
-  const seq = [];
-  words.forEach((wd, i) => { if (i) seq.push(null); wd.cells.forEach(c => seq.push(c)); });
-  const n = seq.length, cw = Math.max(...seq.filter(Boolean).map(c => c.w)), ch = Math.max(...seq.filter(Boolean).map(c => c.h));
-  let best = null;
-  for (let c = 1; c <= n; c++) {
-    const r = Math.ceil(n / c), W = c * cw + (c - 1) * GX, H = r * ch + (r - 1) * GY, d = Math.abs(W - H) / Math.max(W, H);
-    if (!best || d < best.d - 1e-9) best = { c, r, W, H, d };
+/* Persegi: jalur persegi sempurna di tengah kanvas. Mulai pojok kiri atas, searah jarum jam; dasar aksara menghadap pusat, mahkota ke luar
+   (putaran 0° atas, 90° kanan, 180° bawah, 270° kiri). S = panjang sisi luar (em). Sel tidak melintasi sudut: tiap sisi punya cadangan sudut HM/2 di kedua ujung.
+   Kata utuh pindah ke persegi dalam bila tidak muat; kata lebih panjang dari satu persegi dipotong per sel. */
+function laySegiempat(words, S) {
+  const all = words.flatMap(w => w.cells), Y1 = Math.min(...all.map(c => c.y1)), Y2 = Math.max(...all.map(c => c.y2)), HM = Y2 - Y1;
+  const RES = HM * .5;
+  let half = S / 2, wi = 0, ci = 0;
+  const squares = [];
+  while (wi < words.length) {
+    if (half - HM < .45) return null;
+    const rb = half + Y1, U = 2 * rb - 2 * RES;                     // rb = setengah sisi jalur dasar; U = panjang pakai per sisi
+    if (U <= 0) return null;
+    const sq = { rb, U, sides: [0, 1, 2, 3].map(() => ({ cells: [], used: 0 })), k: 0 };
+    // menaruh satu sel pada keadaan (k, side); kembali false bila persegi sudah penuh
+    const put = (st, c, firstOfWord) => {
+      for (;;) {
+        const sd = st.sides[st.k], gap = sd.cells.length ? (firstOfWord ? SPW : GX) : 0;
+        if (c.w > U) return null;
+        if (sd.used + gap + c.w <= U + 1e-9) { sd.cells.push({ m: c, gap }); sd.used += gap + c.w; return true; }
+        if (st.k >= 3) return false;
+        st.k++; firstOfWord = false;
+      }
+    };
+    const snap = () => ({ k: sq.k, sides: sq.sides.map(s => ({ cells: s.cells.slice(), used: s.used })) });
+    const restore = sn => { sq.k = sn.k; sq.sides = sn.sides; };
+    let placed = 0;
+    while (wi < words.length) {
+      const wd = words[wi], sn = snap(); let ok = true;
+      for (let j = ci; j < wd.cells.length; j++) {
+        const r = put(sq, wd.cells[j], j === 0);
+        if (r === null) return null;
+        if (!r) { ok = false; break; }
+      }
+      if (ok) { placed++; wi++; ci = 0; continue; }
+      restore(sn);
+      if (placed === 0 && !sq.sides.some(s => s.cells.length)) {      // kata lebih panjang dari satu persegi: potong per sel
+        for (; ci < wd.cells.length; ci++) { const r = put(sq, wd.cells[ci], false); if (r === null) return null; if (!r) break; }
+        if (ci >= wd.cells.length) { wi++; ci = 0; continue; }
+      }
+      break;
+    }
+    squares.push(sq); half -= HM + 2 * GY;
   }
-  if (best.W > bw || best.H > bh) return null;
   const items = [];
-  seq.forEach((cell, i) => {
-    if (!cell) return;
-    const row = Math.floor(i / best.c), col = i % best.c, inRow = row === best.r - 1 ? n - row * best.c : best.c;
-    const x0 = -(inRow * cw + (inRow - 1) * GX) / 2;                 // baris terakhir yang tidak penuh dipusatkan
-    const cx = x0 + col * (cw + GX) + cw / 2, cy = -best.H / 2 + row * (ch + GY) + ch / 2;
-    items.push({ m: cell, ax: cx, ay: cy - (cell.y1 + cell.y2) / 2, rot: 0 });
+  squares.forEach((sq, qi) => {
+    const last = qi === squares.length - 1;
+    sq.sides.forEach((sd, k) => {
+      if (!sd.cells.length) return;
+      let extra = 0, t = -sq.rb + RES;
+      if (!last) {                                                    // persegi yang disusul persegi lain: sisa ruang tiap sisi dibagi rata
+        const slack = sq.U - sd.used;
+        if (sd.cells.length > 1) extra = slack / (sd.cells.length - 1); else t += slack / 2;
+      }
+      sd.cells.forEach((cl, i) => {
+        if (i) t += cl.gap + extra;
+        const tc = t + cl.m.w / 2; t += cl.m.w;
+        const p = [[tc, -sq.rb, 0], [sq.rb, tc, 90], [-tc, sq.rb, 180], [-sq.rb, -tc, 270]][k];
+        items.push({ m: cl.m, ax: p[0], ay: p[1], rot: p[2] });
+      });
+    });
   });
   return { items };
 }
@@ -1511,7 +1554,10 @@ function layMelingkar(words, R) {
       if (ci >= wd.cells.length) { wi++; ci = 0; continue; }
       break;
     }
-    rings.push(ring); Ro -= HM + GY * 2;
+    rings.push(ring);
+    const inner = Ro - HM - GY * 2;                                 // tepi dalam lingkaran ini; sudut luar sel lingkaran berikutnya (radius √(Ro'² + (w/2)²)) harus tetap di dalamnya
+    if (inner * inner <= (wmax / 2) ** 2) return null;
+    Ro = Math.sqrt(inner * inner - (wmax / 2) ** 2);
   }
   const items = [];
   rings.forEach((ring, k) => {
@@ -1520,7 +1566,8 @@ function layMelingkar(words, R) {
     ring.cells.forEach(c => {
       th += c.gap * slack;
       const mid = th + c.a * slack / 2; th += c.a * slack;
-      items.push({ m: c.m, ax: ring.rb * Math.sin(mid), ay: -ring.rb * Math.cos(mid), rot: mid * 180 / Math.PI });
+      const a = mid - Math.PI / 2;                                    // mulai jam 9, searah jarum jam
+      items.push({ m: c.m, ax: ring.rb * Math.sin(a), ay: -ring.rb * Math.cos(a), rot: a * 180 / Math.PI });
     });
   });
   return { items, HM };
@@ -1531,13 +1578,13 @@ function susun(words, tata, iw, ih, ukuran) {
   const run = F => {
     if (tata === 'horizontal') return layHorizontal(words, iw / F, ih / F);
     if (tata === 'vertikal') return layVertikal(words, iw / F, ih / F);
-    if (tata === 'kotak') return layKotak(words, iw / F, ih / F);
+    if (tata === 'kotak') return laySegiempat(words, Math.min(iw, ih) / F);
     return layMelingkar(words, Math.min(iw, ih) / 2 / F);
   };
   let lo = 2, hi = Math.max(iw, ih) * 1.2;
-  if (tata === 'melingkar') {                                       // batas ukuran glyph agar busur pendek tetap terlihat melengkung
+  if (tata === 'melingkar' || tata === 'kotak') {                   // batas ukuran glyph agar tulisan pendek tidak membesar aneh dan busur tetap terlihat melengkung
     const all = words.flatMap(w => w.cells), HM = Math.max(...all.map(c => c.y2)) - Math.min(...all.map(c => c.y1));
-    hi = Math.min(hi, MELING_CAP * Math.min(iw, ih) / 2 / HM);
+    hi = Math.min(hi, (tata === 'kotak' ? KOTAK_CAP : MELING_CAP) * Math.min(iw, ih) / 2 / HM);
   }
   if (run(lo) === null) return { F: lo, lay: { items: [] } };
   for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (run(mid)) lo = mid; else hi = mid; }
@@ -1547,6 +1594,8 @@ function susun(words, tata, iw, ih, ukuran) {
 }
 /* BUTUH KONFIRMASI ADE: batas ukuran glyph Melingkar = tinggi glyph maksimum 42% dari jari-jari. Ade yang menguji. */
 const MELING_CAP = .42;
+/* BUTUH KONFIRMASI ADE: dicoba saat uji di iPad (batas ukuran glyph Persegi = 42% dari setengah sisi). */
+const KOTAK_CAP = .42;
 
 /* ---------- bingkai ---------- */
 function bingkaiSVG(W, H, b) {
@@ -1568,6 +1617,11 @@ function bingkaiSVG(W, H, b) {
     return pass(11, sw * .9, 1) + pass(29, sw * .45, .65);
   }
   return `<rect x="${fi}" y="${fi}" width="${W - 2 * fi}" height="${H - 2 * fi}" fill="none" stroke="${col}" stroke-width="${sw}"/>`;
+}
+/* luminans relatif (0–1) dari warna #rrggbb */
+function luminans(hex) {
+  const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4));
+  return .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
 }
 function polaSVG(W, H, tipe, col) {
   let s = '';
@@ -1607,7 +1661,7 @@ function renderKomposisi(tokens, gaya, opsi = {}) {
     s += '</g>';
   }
   if (bing) s += bingkaiSVG(W, H, st.bingkai);
-  const tc = transp ? ink : SOFT;
+  const tc = transp ? ink : (luminans(colorOf(st.latar.warna, CREAM)) < .45 ? CREAM : SOFT);   // caption dan watermark terbaca di latar gelap
   if (caption && ts.length) {
     let t = latin(typedOf(ts)); if (t.length > 44) t = t.slice(0, 43) + '…';
     const fs = Math.min(W * .036, iw / (t.length * .6));
@@ -1641,7 +1695,7 @@ function foLine(l, color) {
 }
 /* ---------- layar 9: pilih gaya (empat tab) ---------- */
 const sigOf = () => JSON.stringify([S.create.tokens, S.create.style]);
-let stTab = 'tata';
+let stTab = 'tata', stRaf = 0;
 const sw = (c, on, act, name, dis) => `<button class="sw" type="button" data-act="${act}" data-v="${c}" aria-pressed="${on}" aria-label="${name}"${dis ? ' disabled' : ''} style="--c:${c}"></button>`;
 const swRow = (act, cur_, dis) => `<div class="swrow" role="group">${D.SWATCHES.map(x => sw(x.c, cur_.toLowerCase() === x.c.toLowerCase(), act, x.n, dis)).join('')}</div>`;
 const thumbOf = (over, o = {}) => {                                  // thumbnail memakai mesin yang sama
@@ -1652,8 +1706,8 @@ const optBtn = (act, id, label, thumb, on, dis) => `<button class="opt" type="bu
 const toggleBtn = (act, label, on) => `<button class="switch" type="button" data-act="${act}" aria-pressed="${on}"><span class="knob"></span>${label}</button>`;
 function stPanelHTML() {
   const st = gayaLengkap(S.create.style), L = st.latar;
-  if (stTab === 'tata') return `<div class="opts4">${D.TATA_LETAK.map(o => optBtn('tata', o.id, o.label, thumbOf({ tataLetak: o.id }), st.tataLetak === o.id)).join('')}</div>` +
-    `<p class="eyebrow">Ukuran</p><div class="sizebar"><input type="range" id="sizeRange" min="20" max="100" step="1" value="${Math.round(st.ukuran * 100)}" style="--fill:${(st.ukuran * 100 - 20) / 80 * 100}%" aria-label="Ukuran tulisan"><output id="sizeOut">${Math.round(st.ukuran * 100)}%</output></div>`;
+  if (stTab === 'tata') return `<p class="eyebrow">Ukuran aksara</p><div class="sizebar"><small>Kecil</small><input type="range" id="sizeRange" min="20" max="100" step="1" value="${Math.round(st.ukuran * 100)}" style="--fill:${(st.ukuran * 100 - 20) / 80 * 100}%" aria-label="Ukuran aksara"><small>Besar</small><output id="sizeOut">${Math.round(st.ukuran * 100)}%</output></div>` +
+    `<div class="opts4">${D.TATA_LETAK.map(o => optBtn('tata', o.id, o.label, thumbOf({ tataLetak: o.id, warnaAksara: st.warnaAksara, latar: { warna: st.latar.warna } }), st.tataLetak === o.id)).join('')}</div>`;
   if (stTab === 'bingkai') return toggleBtn('bingOn', 'Pakai bingkai', st.bingkai.aktif) +
     `<div class="opts3">${D.BINGKAI.map(o => optBtn('bingGaya', o.id, o.label, thumbOf({ tataLetak: st.tataLetak, warnaAksara: st.warnaAksara, bingkai: { aktif: true, gaya: o.id, warna: st.bingkai.warna } }), st.bingkai.gaya === o.id, !st.bingkai.aktif)).join('')}</div>` +
     `<p class="eyebrow">Warna bingkai</p>${swRow('bingWarna', st.bingkai.warna, !st.bingkai.aktif)}`;
@@ -1692,7 +1746,7 @@ $('#stPanel').addEventListener('input', e => {
   if (e.target.id !== 'sizeRange') return;
   const v = +e.target.value; S.create.style.ukuran = v / 100;
   e.target.style.setProperty('--fill', ((v - 20) / 80 * 100) + '%'); $('#sizeOut').textContent = v + '%';
-  paintPreview($('#stPreview'));
+  if (!stRaf) stRaf = requestAnimationFrame(() => { stRaf = 0; paintPreview($('#stPreview')); });   // batasi gambar ulang agar geseran halus
 });
 $('#backEdit').addEventListener('click', () => go('create'));
 $('#toResult').addEventListener('click', () => { if (S.flow === 'shop') { S.flow = ''; go('shop', 'personalisasi'); } else go('create', 'hasil'); });
@@ -1791,6 +1845,7 @@ function closeMail() {
   $('#mailInput').value = ''; if (!$('#pngModal').classList.contains('open')) root.classList.remove('lock');
 }
 $('#btnEmail').addEventListener('click', openMail);
+$('#btnRestyle').addEventListener('click', () => go('create', 'gaya'));       // tulisan, gaya, dan tab terakhir tetap
 $('#mailClose').addEventListener('click', closeMail); $('#mailScrim').addEventListener('click', closeMail);
 $('#mailForm').addEventListener('submit', e => {
   e.preventDefault();

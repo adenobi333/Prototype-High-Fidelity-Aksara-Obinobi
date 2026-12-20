@@ -1340,3 +1340,34 @@ input[type="range"]:focus-visible { outline: 3px solid var(--yellow); outline-of
   .bcard { min-height: 0; grid-template-columns: auto 1fr; justify-items: start; text-align: left; column-gap: 12px; }
   .bcard .ico { grid-row: span 2; }
 }
+
+/* ==========================================================================
+   PROMPT 8 — Panduan berbingkai timbul, garis monitor, bar ukuran di atas, tombol Ubah gaya
+   ========================================================================== */
+/* lapis luar: bingkai timbul (warna latar halaman); lapis dalam: kartu isi */
+.guide { background: var(--bg); border-radius: 28px; padding: 14px; box-shadow: var(--raise); border: 1px solid rgba(255, 255, 255, .10); overflow: visible; display: grid; gap: 0; align-content: stretch; grid-template-rows: minmax(0, 1fr); color: var(--ink); min-height: 0; }
+.guide-in { background: var(--panel); border-radius: 20px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-height: 0; overflow: auto;
+  box-shadow: inset 2px 2px 6px rgba(0, 0, 0, .07), inset -2px -2px 6px rgba(255, 255, 255, .6); }
+.guide-in .gex .aks { font-size: 46px; line-height: 1.35; }
+.guide-in .prac { gap: 6px; }
+.kbview .guide { overflow: visible; min-height: 0; height: 100%; }
+@media (max-width: 899px), (orientation: portrait) { .guide { display: none; } .guide.open { display: grid; } }
+
+/* monitor: garis samar antara aksara dan tulisan latin, tepi dalam lembut */
+.monitor { box-shadow: inset 2px 2px 7px rgba(0, 0, 0, .06), inset -2px -2px 7px rgba(255, 255, 255, .55); }
+.mon-latin { border-top: 1.5px solid rgba(91, 70, 80, .22); margin-top: 8px; padding-top: 8px; }
+
+/* Pilih gaya, tab Tata letak: bar ukuran di atas, kartu lebih kecil */
+.sizebar { min-height: 48px; padding: 4px 16px; gap: 10px; }
+.sizebar small { font-size: .78em; font-weight: 700; color: rgba(255, 255, 255, .85); flex: none; }
+.sizebar input[type="range"] { flex: 1; min-width: 0; }
+.sizebar output { min-width: 2.8em; }
+.opts4 { gap: 8px; }
+.opts4 .opt { padding: 6px 6px 7px; gap: 4px; font-size: .86em; }
+.opts4 .opt .th.sq { aspect-ratio: auto; height: clamp(72px, 15vh, 140px); }
+
+/* Hasil: tombol Ubah gaya dan jarak dirapatkan agar tetap satu layar */
+#btnRestyle { width: 100%; }
+.resultview .ctrls { gap: 10px; }
+.resultview h1 { margin: 0; }
+.resultview .qr { width: 80px; height: 80px; }

@@ -144,3 +144,14 @@ warnaAksara, latar: { tipe: 'polos'|'garis'|'titik', warna, transparan }, rasio:
 - `susun()` mencari ukuran huruf terbesar yang muat, `ukuran` = pecahan dari maksimum; tata letak disusun ulang di tiap ukuran.
 - Melingkar: batas ukuran glyph `MELING_CAP` (BUTUH KONFIRMASI ADE: diuji Ade di iPad).
 - `foLine`, `layoutText`, `productSVG` (Toko) dibiarkan sampai Prompt 7.
+
+## Revisi Prompt 8 — Perbaikan Kreasikan
+
+1. **Panduan:** `.guide` = bingkai timbul (`var(--bg)`, `var(--raise)`), `.guide-in` = kartu isi (`var(--panel)`, bayangan dalam); hanya `.guide-in` yang bergulir. Isi tidak berubah, tautan "Lihat tabel suku kata" terlihat penuh.
+2. **Monitor:** garis samar di atas `.mon-latin`, tepi dalam lembut pada `.monitor`.
+3. **Tab Tata letak:** bar "Ukuran aksara" (Kecil … Besar, `#sizeRange`) di atas kartu; kartu dikecilkan; geser bar memakai `requestAnimationFrame`.
+4. **Vertikal:** kolom pertama di kiri, berikutnya ke kanan.
+5. **Persegi** (id tetap `'kotak'`): `laySegiempat(words, S)`. Jalur persegi di tengah kanvas, mulai pojok kiri atas searah jarum jam, putaran 0/90/180/270°, cadangan sudut `HM/2`, persegi dalam menyusut `2*(HM+2*GY)`, kata utuh pindah ke persegi dalam. Persegi yang disusul persegi lain dirapikan merata per sisi; tulisan pendek tidak diregangkan. Batas `KOTAK_CAP = .42` (BUTUH KONFIRMASI ADE).
+6. **Melingkar:** mulai jam 9. Radius lingkaran dalam dihitung eksak: `Ro' = √((Ro − HM − 2·GY)² − (wmax/2)²)`, jadi sudut luar sel tidak menyentuh lingkaran luar.
+7. **Hasil:** tombol `#btnRestyle` ("← Ubah gaya") → `go('create','gaya')`; tulisan, gaya, dan tab terakhir tetap; karya lama di galeri tidak ditimpa.
+8. **Caption/watermark:** `luminans()` pada warna latar; latar gelap (< .45) memakai `CREAM`, selain itu `SOFT`; latar transparan memakai warna aksara.
