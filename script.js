@@ -48,7 +48,7 @@ const findLetter = id => ALL.find(l => l.typed === id);
 
 /* ---------- state (memori saja) ---------- */
 const fresh = () => ({ tab: 'vokal', cs: 'kecil', letter: 'a', cell: null,
-  create: { tokens: [], cap: 0, num: false, practice: false, style: JSON.parse(JSON.stringify(D.STYLE_DEFAULT)), gallery: [], savedKey: '' },
+  create: { tokens: [], caret: null, cap: 0, num: false, practice: false, style: JSON.parse(JSON.stringify(D.STYLE_DEFAULT)), gallery: [], savedKey: '' },
   flow: '',
   shop: { product: 'kaos', size: 'M', color: 'putih', qty: 1, cart: [], seq: 0, pay: 'kasir', name: '', nameEdited: false, order: null },
   comm: { sort: 'baru', liked: {}, reg: {}, join: { name: '', email: '', minat: ['belajar'], done: null, err: {} } },
@@ -1161,26 +1161,34 @@ function hideBubble() {
 }
 
 /* ---------- aksi ---------- */
+/* kursor: C.caret = null (ikut ujung tulisan) atau bilangan bulat = posisi di antara token */
+const curPos = C => { const n = C.tokens.length; return C.caret == null ? n : clamp(C.caret, 0, n); };
+const setCaret = (C, p) => { C.caret = p >= C.tokens.length ? null : Math.max(0, p); };
 function addToken(t, up) {
   const C = S.create;
   if (lenOf(C.tokens) >= D.MAXLEN) return false;
-  const isLetter = /^[a-z]+$/.test(t);
+  const isLetter = /^[a-z]+$/.test(t), pos = curPos(C);
   const tok = { t, c: isLetter && (C.cap > 0 || !!up) };
-  C.tokens.push(tok);
-  if (lenOf(C.tokens) > D.MAXLEN) { C.tokens.pop(); return false; }
+  C.tokens.splice(pos, 0, tok);
+  if (lenOf(C.tokens) > D.MAXLEN) { C.tokens.splice(pos, 1); return false; }
+  setCaret(C, pos + 1);
   if (isLetter && C.cap === 1) C.cap = 0;                                   // kapital sekali: hanya huruf berikutnya
-  const prev = C.tokens[C.tokens.length - 2];
+  const prev = C.tokens[pos - 1];
   if (VOWS.has(t) && prev && CONS.has(prev.t)) playSound(soundKey((prev.t + t).toLowerCase()));      // suku kata selesai
   refreshKb(true);
   return true;
 }
-function delToken() { const C = S.create; if (C.tokens.length) { C.tokens.pop(); refreshKb(false); } }
-function clearAll() { const C = S.create; C.tokens = []; C.cap = 0; refreshKb(false); }
+function delToken() { const C = S.create, pos = curPos(C); if (pos > 0) { C.tokens.splice(pos - 1, 1); setCaret(C, pos - 1); refreshKb(false); } }
+function moveCaret(d, to) {
+  const C = S.create, pos = curPos(C), p = to != null ? to : clamp(pos + d, 0, C.tokens.length);
+  setCaret(C, p); refreshKb(false);
+}
+function clearAll() { const C = S.create; C.tokens = []; C.caret = null; C.cap = 0; refreshKb(false); }
 function keyAction(k) {
   const C = S.create;
   switch (k.dataset.k) {
     case 'tok': return addToken(k.dataset.t);
-    case 'space': { if (lenOf(C.tokens) < D.MAXLEN && C.tokens.length && C.tokens[C.tokens.length - 1].t !== ' ') addToken(' '); return; }
+    case 'space': { const pos = curPos(C), pv = C.tokens[pos - 1], nx = C.tokens[pos]; if (pv && pv.t !== ' ' && !(nx && nx.t === ' ')) addToken(' '); return; }
     case 'cap': C.cap = (C.cap + 1) % 3; return paintKeys();                // 0 mati → 1 sekali → 2 terkunci → 0
     case 'num': C.num = true; return paintKeys();
     case 'abc': C.num = false; return paintKeys();
@@ -1189,40 +1197,80 @@ function keyAction(k) {
 }
 
 /* ---------- monitor ---------- */
+/* kelompok suku kata beserta rentang token (sel yang sama dengan mesin komposisi tanpa pemisahan konsonan mati) */
+function groupTokens(tokens) {
+  const out = []; let pend = null;
+  const flush = () => { if (pend != null) { if (out.length) { out[out.length - 1].s += pend.s; out[out.length - 1].to = pend.to; } else out.push({ s: pend.s, from: pend.from, to: pend.to }); pend = null; } };
+  tokens.forEach((k, i) => {
+    const s = tokStr(k);
+    if (VOWS.has(k.t)) { out.push({ s: (pend ? pend.s : '') + s, from: pend ? pend.from : i, to: i + 1 }); pend = null; }
+    else if (CONS.has(k.t)) { flush(); pend = { s, from: i, to: i + 1 }; }
+    else { flush(); out.push({ s, from: i, to: i + 1 }); }
+  });
+  flush();
+  return out;
+}
+const MON_MINF = 26;
 function fitMonitor() {
   const box = $('#monAks'), a = box.firstChild;
+  box.classList.remove('long');
   if (!a || !box.clientWidth) return;
   const W = box.clientWidth, H = box.clientHeight;
-  let lo = 14, hi = Math.min(190, H / 1.25);
+  let lo = MON_MINF, hi = Math.max(MON_MINF + 1, Math.min(190, H / 1.25));
   for (let i = 0; i < 11; i++) {
     const mid = (lo + hi) / 2; a.style.fontSize = mid + 'px';
     if (a.scrollWidth <= W + 1 && a.offsetHeight <= H + 2) lo = mid; else hi = mid;
   }
   a.style.fontSize = lo + 'px';
+  if (a.offsetHeight > H + 2) box.classList.add('long');                  // teks sangat panjang: kotak aksara bisa digulir
+}
+function keepVisible(box, node) {
+  if (!box || !node || box.scrollHeight <= box.clientHeight + 1) return;
+  const b = box.getBoundingClientRect(), n = node.getBoundingClientRect(), pad = 6;
+  if (n.top < b.top + pad) box.scrollTop += n.top - b.top - pad;
+  else if (n.bottom > b.bottom - pad) box.scrollTop += n.bottom - b.bottom + pad;
 }
 function renderMonitor(pulse) {
-  const C = S.create, ak = $('#monAks'), la = $('#monLatin');
+  const C = S.create, ak = $('#monAks'), la = $('#monLatin'), pos = curPos(C), mid = C.caret != null && pos < C.tokens.length;
   ak.innerHTML = '';
-  const typed = typedOf(C.tokens);
-  if (typed) ak.append(aks(typed));
-  la.innerHTML = '';
-  if (!C.tokens.length) la.append(el('span', { class: 'phold' }, 'Ketik di sini…'));
-  else {
-    const full = latinOf(C.tokens), pre = latinOf(C.tokens.slice(0, -1));
-    if (full.startsWith(pre) && pre.length < full.length) la.append(pre, el('span', { class: 'nw' }, full.slice(pre.length)));
-    else la.append(full);
+  if (C.tokens.length) {
+    const wrap = aks('');
+    groupTokens(C.tokens).forEach(g => wrap.append(el('span', { class: 'sy' + (mid && g.from < pos && pos <= g.to ? ' at' : ''), 'data-f': g.from, 'data-t': g.to }, g.s)));
+    ak.append(wrap);
   }
-  la.append(el('span', { class: 'cur' }));
-  $('#monNote').hidden = lenOf(C.tokens) < D.MAXLEN;
+  la.innerHTML = '';
+  const cur = el('span', { class: 'cur', 'aria-hidden': 'true' });
+  if (!C.tokens.length) la.append(el('span', { class: 'phold' }, 'Ketik di sini…'), cur);
+  else {
+    const n = C.tokens.length, L = [''];
+    for (let i = 1; i <= n; i++) L.push(latinOf(C.tokens.slice(0, i)));
+    const mono = L.every((x, i) => !i || x.startsWith(L[i - 1]));
+    if (!mono) { la.append(L[n]); la.append(cur); }
+    else {
+      for (let i = 0; i < n; i++) {
+        if (i === pos) la.append(cur);
+        const piece = L[i + 1].slice(L[i].length);
+        if (piece) la.append(el('span', { class: 't' + (i === pos - 1 ? ' nw' : ''), 'data-i': i }, piece));
+      }
+      if (pos >= n) la.append(cur);
+    }
+  }
+  const nL = lenOf(C.tokens), note = $('#monNote');
+  note.hidden = nL < D.MAXLEN * .75;                                       // penghitung muncul mendekati batas
+  note.textContent = nL >= D.MAXLEN ? `Batas ${D.MAXLEN} karakter tercapai. Hapus untuk menambah.` : `${nL} / ${D.MAXLEN} karakter`;
+  $('#monL').disabled = pos <= 0; $('#monR').disabled = pos >= C.tokens.length;
   fitMonitor();
+  keepVisible(la, cur);
+  keepVisible(ak, ak.querySelector('.at') || (ak.firstChild && ak.firstChild.lastElementChild));
   if (pulse) { ak.classList.remove('pulse'); void ak.offsetWidth; ak.classList.add('pulse'); }
 }
 
-/* ---------- saran kata ---------- */
+/* ---------- saran kata (kata di sekitar kursor) ---------- */
 function currentWord() {
-  const ts = S.create.tokens; let i = ts.length;
-  while (i > 0 && ts[i - 1].t !== ' ') i--;
-  return { start: i, toks: ts.slice(i) };
+  const ts = S.create.tokens, pos = curPos(S.create); let start = pos, end = pos;
+  while (start > 0 && ts[start - 1].t !== ' ') start--;
+  if (pos > start) while (end < ts.length && ts[end].t !== ' ') end++;       // kursor di dalam/ujung kata: seluruh kata; di awal kata: menyisip
+  return { start, end, toks: ts.slice(start, end) };
 }
 function renderSugs() {
   const C = S.create, cw = currentWord(), box = $('#sugs'); box.innerHTML = '';
@@ -1240,9 +1288,10 @@ function renderSugs() {
     if (list.length >= 3) break;
     list.push(x); have.add(w);
   }
+  const sp = C.tokens[cw.end] && C.tokens[cw.end].t === ' ' ? [] : [{ t: ' ', c: false }];
   list.slice(0, 4).forEach(x => {
     const toks = x.toks.map((k, i) => ({ t: k.t, c: i === 0 && cw.toks.length ? cw.toks[0].c : k.c }));
-    const typed = typedOf(toks), after = [...C.tokens.slice(0, cw.start), ...toks, { t: ' ', c: false }];
+    const typed = typedOf(toks), after = [...C.tokens.slice(0, cw.start), ...toks, ...sp, ...C.tokens.slice(cw.end)];
     const bad = lenOf(after) > D.MAXLEN;
     box.append(el('button', { class: 'sug' + (bad ? ' bad' : ''), type: 'button', 'data-sug': x.w, disabled: bad, 'aria-label': 'Saran: ' + latin(typed) },
       aks(typed), el('b', {}, latin(typed)), bad ? el('small', {}, 'terlalu panjang') : null));
@@ -1253,8 +1302,10 @@ function renderSugs() {
 function applySug(w) {
   const C = S.create, cw = currentWord(), x = WORD_TOKS.find(i => i.w === w); if (!x) return;
   const toks = x.toks.map((k, i) => ({ t: k.t, c: i === 0 && cw.toks.length ? cw.toks[0].c : k.c }));
-  C.tokens = [...C.tokens.slice(0, cw.start), ...toks, { t: ' ', c: false }];
-  if (lenOf(C.tokens) > D.MAXLEN) C.tokens = C.tokens.slice(0, cw.start + toks.length);
+  const sp = C.tokens[cw.end] && C.tokens[cw.end].t === ' ' ? [] : [{ t: ' ', c: false }];
+  const next = [...C.tokens.slice(0, cw.start), ...toks, ...sp, ...C.tokens.slice(cw.end)];
+  if (lenOf(next) > D.MAXLEN) return;
+  C.tokens = next; setCaret(C, cw.start + toks.length + 1);
   refreshKb(true);
 }
 
@@ -1287,6 +1338,16 @@ function renderKbView() { if (!kbBuilt) buildKb(); refreshKb(false); }
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => kbd.addEventListener(ev, e => { if (ev === 'pointerleave' && e.target !== kbd) return; stopRep(); hideBubble(); }, true));
   addEventListener('blur', stopRep);
   $('#monClear').addEventListener('click', clearAll);
+  $('#monL').addEventListener('click', () => moveCaret(-1));
+  $('#monR').addEventListener('click', () => moveCaret(1));
+  const tapCaret = (e, sel, fromKey, toKey) => {                      // ketuk teks: kursor di sisi kiri/kanan suku kata atau huruf yang diketuk
+    const n = e.target.closest(sel);
+    if (!n) return moveCaret(0, S.create.tokens.length);
+    const r = n.getBoundingClientRect(), left = e.clientX < r.left + r.width / 2;
+    moveCaret(0, +(left ? n.dataset[fromKey] : n.dataset[toKey]));
+  };
+  $('#monAks').addEventListener('click', e => tapCaret(e, '.sy', 'f', 't'));
+  $('#monLatin').addEventListener('click', e => { const n = e.target.closest('.t'); if (!n) return moveCaret(0, S.create.tokens.length); const r = n.getBoundingClientRect(); moveCaret(0, +n.dataset.i + (e.clientX < r.left + r.width / 2 ? 0 : 1)); });
   $('#helpToggle').addEventListener('click', () => {
     const b = $('#helpToggle'), on = b.getAttribute('aria-expanded') !== 'true';
     b.setAttribute('aria-expanded', on ? 'true' : 'false'); $('#guide').classList.toggle('open', on);
@@ -1302,6 +1363,10 @@ function renderKbView() { if (!kbBuilt) buildKb(); refreshKb(false); }
     const flash = sel => { const k = $(sel); if (k && !k.closest('[hidden]')) { showBubble(k); pressEl(k); releaseEl(k); hideBubble(); } };
     let handled = true;
     if (e.key === 'Backspace') { delToken(); flash('.key[data-k="del"]'); }
+    else if (e.key === 'ArrowLeft') moveCaret(-1);
+    else if (e.key === 'ArrowRight') moveCaret(1);
+    else if (e.key === 'Home') moveCaret(0, 0);
+    else if (e.key === 'End') moveCaret(0, S.create.tokens.length);
     else if (e.key === ' ') { keyAction($('.key[data-k="space"]')); flash('.key[data-k="space"]'); }
     else if (/^[a-zA-Z]$/.test(e.key)) { const t = e.key.toLowerCase(); addToken(t, e.key !== t); flash(`.key[data-t="${t}"]`); }
     else if (PUNCT.has(e.key)) { addToken(e.key); }
@@ -1324,9 +1389,9 @@ function adv100(text) { const m = $('#mz'); m.textContent = text; return m.getBo
 
 /* Suku kata: vokal menutup suku kata, konsonan tanpa vokal melekat ke suku sebelumnya (angka dan tanda baca = satu sel sendiri).
    BUTUH KONFIRMASI ADE: aturan pemecahan suku kata ini. */
-function syllabify(tokens) {
+function syllabify(tokens, pisahKoda) {
   const out = []; let pend = null;
-  const flush = () => { if (pend != null) { if (out.length) out[out.length - 1] += pend; else out.push(pend); pend = null; } };
+  const flush = () => { if (pend != null) { if (out.length && !pisahKoda) out[out.length - 1] += pend; else out.push(pend); pend = null; } };
   tokens.forEach(k => {
     const s = tokStr(k);
     if (VOWS.has(k.t)) { out.push((pend || '') + s); pend = null; }
@@ -1343,7 +1408,7 @@ const colorOf = (c, d) => (HEX.test(c || '') ? c : d);
 /* gaya lengkap dengan nilai bawaan (aman bila ada bidang yang hilang) */
 function gayaLengkap(g) {
   const d = D.STYLE_DEFAULT, x = g || {};
-  return { tataLetak: x.tataLetak || d.tataLetak, ukuran: clamp(+x.ukuran || d.ukuran, .2, 1),
+  return { tataLetak: x.tataLetak || d.tataLetak, ukuran: clamp(+x.ukuran || d.ukuran, .2, 1), skala: clamp(+x.skala || d.skala, .3, 1),
     bingkai: { ...d.bingkai, ...(x.bingkai || {}) }, warnaAksara: colorOf(x.warnaAksara, d.warnaAksara),
     latar: { ...d.latar, ...(x.latar || {}) }, rasio: ({ '1:1': 1, '4:5': 1, '9:16': 1 })[x.rasio] ? x.rasio : d.rasio };
 }
@@ -1404,13 +1469,13 @@ function metrikSuku(teks) {
 }
 
 /* token → kata → sel (satu suku kata = satu sel) */
-function sel(tokens) {
+function sel(tokens, pisahKoda) {
   const words = []; let cur = [];
   const push = () => { if (cur.length) { words.push(cur); cur = []; } };
   tokens.forEach(k => { if (k.t === ' ') push(); else cur.push(k); });
   push();
   return words.map(w => {
-    const cells = syllabify(w).map(s => metrikSuku(s));
+    const cells = syllabify(w, pisahKoda).map(s => metrikSuku(s));
     return { cells, w: cells.reduce((a, c) => a + c.w, 0) + GX * (cells.length - 1), y1: Math.min(...cells.map(c => c.y1)), y2: Math.max(...cells.map(c => c.y2)) };
   });
 }
@@ -1464,46 +1529,27 @@ function layVertikal(words, bw, bh) {
   return { items };
 }
 /* Persegi: jalur persegi sempurna di tengah kanvas. Mulai pojok kiri atas, searah jarum jam; dasar aksara menghadap pusat, mahkota ke luar
-   (putaran 0° atas, 90° kanan, 180° bawah, 270° kiri). S = panjang sisi luar (em). Sel tidak melintasi sudut: tiap sisi punya cadangan sudut HM/2 di kedua ujung.
-   Kata utuh pindah ke persegi dalam bila tidak muat; kata lebih panjang dari satu persegi dipotong per sel. */
+   (putaran 0° atas, 90° kanan, 180° bawah, 270° kiri). S = panjang sisi luar (em). Sel tidak melintasi sudut: tidak ada cadangan sudut ganda (kincir).
+   Kata utuh (tidak dipecah per suku kata) pindah ke sisi berikutnya, lalu ke persegi dalam bila tidak muat. Susunan kincir: tiap sisi = panjang penuh − 1 tinggi sel. */
 function laySegiempat(words, S) {
   const all = words.flatMap(w => w.cells), Y1 = Math.min(...all.map(c => c.y1)), Y2 = Math.max(...all.map(c => c.y2)), HM = Y2 - Y1;
-  const RES = HM * .5;
-  let half = S / 2, wi = 0, ci = 0;
+  let half = S / 2, wi = 0;
   const squares = [];
   while (wi < words.length) {
     if (half - HM < .45) return null;
-    const rb = half + Y1, U = 2 * rb - 2 * RES;                     // rb = setengah sisi jalur dasar; U = panjang pakai per sisi
+    const U = 2 * half - HM - .02;                                  // susunan kincir (pinwheel): tiap sisi memakai panjang penuh dikurangi satu tinggi sel
     if (U <= 0) return null;
-    const sq = { rb, U, sides: [0, 1, 2, 3].map(() => ({ cells: [], used: 0 })), k: 0 };
-    // menaruh satu sel pada keadaan (k, side); kembali false bila persegi sudah penuh
-    const put = (st, c, firstOfWord) => {
-      for (;;) {
-        const sd = st.sides[st.k], gap = sd.cells.length ? (firstOfWord ? SPW : GX) : 0;
-        if (c.w > U) return null;
-        if (sd.used + gap + c.w <= U + 1e-9) { sd.cells.push({ m: c, gap }); sd.used += gap + c.w; return true; }
-        if (st.k >= 3) return false;
-        st.k++; firstOfWord = false;
-      }
-    };
-    const snap = () => ({ k: sq.k, sides: sq.sides.map(s => ({ cells: s.cells.slice(), used: s.used })) });
-    const restore = sn => { sq.k = sn.k; sq.sides = sn.sides; };
-    let placed = 0;
+    const sq = { half, rb: half + Y1, U, sides: [0, 1, 2, 3].map(() => ({ cells: [], used: 0 })) };
+    let k = 0, placed = 0;
     while (wi < words.length) {
-      const wd = words[wi], sn = snap(); let ok = true;
-      for (let j = ci; j < wd.cells.length; j++) {
-        const r = put(sq, wd.cells[j], j === 0);
-        if (r === null) return null;
-        if (!r) { ok = false; break; }
-      }
-      if (ok) { placed++; wi++; ci = 0; continue; }
-      restore(sn);
-      if (placed === 0 && !sq.sides.some(s => s.cells.length)) {      // kata lebih panjang dari satu persegi: potong per sel
-        for (; ci < wd.cells.length; ci++) { const r = put(sq, wd.cells[ci], false); if (r === null) return null; if (!r) break; }
-        if (ci >= wd.cells.length) { wi++; ci = 0; continue; }
-      }
-      break;
+      const wd = words[wi]; if (wd.w > U) return null;             // kata tidak pernah dipecah: terlalu panjang untuk satu sisi → ukuran huruf mengecil
+      let kk = k; for (; kk < 4; kk++) { const sd = sq.sides[kk]; if (sd.used + (sd.cells.length ? SPW : 0) + wd.w <= U + 1e-9) break; }
+      if (kk >= 4) break;                                           // persegi penuh: kata utuh pindah ke persegi dalam
+      k = kk; const sd = sq.sides[k];
+      wd.cells.forEach((c, j) => { const gap = sd.cells.length ? (j === 0 ? SPW : GX) : 0; sd.cells.push({ m: c, gap }); sd.used += gap + c.w; });
+      wi++; placed++;
     }
+    if (!placed) return null;
     squares.push(sq); half -= HM + 2 * GY;
   }
   const items = [];
@@ -1511,7 +1557,7 @@ function laySegiempat(words, S) {
     const last = qi === squares.length - 1;
     sq.sides.forEach((sd, k) => {
       if (!sd.cells.length) return;
-      let extra = 0, t = -sq.rb + RES;
+      let extra = 0, t = -sq.half;
       if (!last) {                                                    // persegi yang disusul persegi lain: sisa ruang tiap sisi dibagi rata
         const slack = sq.U - sd.used;
         if (sd.cells.length > 1) extra = slack / (sd.cells.length - 1); else t += slack / 2;
@@ -1537,7 +1583,7 @@ function layMelingkar(words, R) {
   const TAU = Math.PI * 2;
   while (wi < words.length) {
     const ri = Ro - HM; if (ri < .45) return null;
-    const rm = ri + .2 * HM, dth = c => (c.w + GX) / rm, dsp = SPW / rm;
+    const rm = ri + .4 * HM, dth = c => (c.w + GX) / rm, dsp = SPW / rm;
     const ring = { Ro, rb: Ro + Y1, cells: [], used: 0 };          // cells: { m, a (lebar sudut), gap (celah sebelum) }
     while (wi < words.length) {
       const wd = words[wi], rest = wd.cells.slice(ci), gap = ring.cells.length ? dsp : 0;
@@ -1555,13 +1601,13 @@ function layMelingkar(words, R) {
       break;
     }
     rings.push(ring);
-    const inner = Ro - HM - GY * 2;                                 // tepi dalam lingkaran ini; sudut luar sel lingkaran berikutnya (radius √(Ro'² + (w/2)²)) harus tetap di dalamnya
+    const inner = Ro - HM - GY * 1.2;                                 // tepi dalam lingkaran ini; sudut luar sel lingkaran berikutnya (radius √(Ro'² + (w/2)²)) harus tetap di dalamnya
     if (inner * inner <= (wmax / 2) ** 2) return null;
     Ro = Math.sqrt(inner * inner - (wmax / 2) ** 2);
   }
   const items = [];
   rings.forEach((ring, k) => {
-    const last = k === rings.length - 1, slack = last ? 1 : TAU / ring.used;   // lingkaran penuh dirapikan agar rata
+    const last = k === rings.length - 1, slack = (last && ring.used / TAU < .62) ? 1 : TAU / ring.used;   // lingkaran penuh dirapikan agar rata
     let th = 0;
     ring.cells.forEach(c => {
       th += c.gap * slack;
@@ -1592,10 +1638,10 @@ function susun(words, tata, iw, ih, ukuran) {
   for (let i = 0; !lay && i < 40; i++) { F *= .97; lay = run(F); }
   return { F, lay: lay || { items: [] } };
 }
-/* BUTUH KONFIRMASI ADE: batas ukuran glyph Melingkar = tinggi glyph maksimum 42% dari jari-jari. Ade yang menguji. */
-const MELING_CAP = .42;
-/* BUTUH KONFIRMASI ADE: dicoba saat uji di iPad (batas ukuran glyph Persegi = 42% dari setengah sisi). */
-const KOTAK_CAP = .42;
+/* BUTUH KONFIRMASI ADE: batas ukuran glyph Melingkar = tinggi glyph maksimum 70% dari jari-jari (dinaikkan dari 42%). Lingkaran terakhir yang terisi ≥ 62% dirapikan penuh. Ade yang menguji. */
+const MELING_CAP = .70;
+/* BUTUH KONFIRMASI ADE: dicoba saat uji di iPad (batas ukuran glyph Persegi = 70% dari setengah sisi). */
+const KOTAK_CAP = .70;
 
 /* ---------- bingkai ---------- */
 function bingkaiSVG(W, H, b) {
@@ -1652,7 +1698,7 @@ function renderKomposisi(tokens, gaya, opsi = {}) {
   const pad = bing ? W * .09 : W * .07, cp = caption ? W * .07 : 0, wz = wm ? W * .045 : 0;
   const ix = pad, iy = pad, iw = W - 2 * pad, ih = H - 2 * pad - cp - wz;
   if (ts.length) {
-    const { F, lay } = susun(sel(ts), st.tataLetak, iw, ih, st.ukuran);
+    const { F, lay } = susun(sel(ts, st.tataLetak === 'vertikal'), st.tataLetak, iw * st.skala, ih * st.skala, st.ukuran);   // skala = ukuran seluruh objek
     const cx = ix + iw / 2, cy = iy + ih / 2, k = F / 1000;
     s += `<g fill="${ink}">`;
     lay.items.forEach(it => {
@@ -1663,9 +1709,23 @@ function renderKomposisi(tokens, gaya, opsi = {}) {
   if (bing) s += bingkaiSVG(W, H, st.bingkai);
   const tc = transp ? ink : (luminans(colorOf(st.latar.warna, CREAM)) < .45 ? CREAM : SOFT);   // caption dan watermark terbaca di latar gelap
   if (caption && ts.length) {
-    let t = latin(typedOf(ts)); if (t.length > 44) t = t.slice(0, 43) + '…';
-    const fs = Math.min(W * .036, iw / (t.length * .6));
-    s += `<text x="${W / 2}" y="${(H - pad - wz - cp * .28).toFixed(1)}" text-anchor="middle" font-family='${SYS}' font-weight="700" font-size="${fs.toFixed(1)}" fill="${tc}">${esc(t)}</text>`;
+    const t = latin(typedOf(ts)), chars = Array.from(t);
+    let fs = Math.min(W * .036, iw / (chars.length * .6)), lines = [t];
+    if (fs < W * .026) {                                              // teks panjang: dua baris (dipotong dengan … bila lebih)
+      fs = W * .024; const per = Math.floor(iw / (fs * .58)), ws = t.split(' '); lines = ['']; let cut = false;
+      for (const w of ws) {
+        const l = lines[lines.length - 1];
+        if (!l) lines[lines.length - 1] = w;
+        else if (Array.from(l + ' ' + w).length <= per) lines[lines.length - 1] = l + ' ' + w;
+        else if (lines.length < 2) lines.push(w); else { cut = true; break; }
+      }
+      lines = lines.map(l => (Array.from(l).length > per ? Array.from(l).slice(0, per - 1).join('') + '…' : l));
+      if (cut) lines[1] = (Array.from(lines[1]).length >= per ? Array.from(lines[1]).slice(0, per - 1).join('') : lines[1]) + '…';
+    }
+    const by = H - pad - wz - cp * .28;
+    lines.forEach((l, i) => {
+      s += `<text x="${W / 2}" y="${(by - (lines.length - 1 - i) * fs * 1.22).toFixed(1)}" text-anchor="middle" font-family='${SYS}' font-weight="700" font-size="${fs.toFixed(1)}" fill="${tc}">${esc(l)}</text>`;
+    });
   }
   if (wm) s += `<text x="${W / 2}" y="${(H - pad - wz * .3).toFixed(1)}" text-anchor="middle" font-family='${SYS}' font-weight="600" font-size="${(W * .018).toFixed(1)}" fill="${tc}" fill-opacity=".75">${esc(D.WATERMARK)}</text>`;
   return s + '</svg>';
@@ -1706,7 +1766,8 @@ const optBtn = (act, id, label, thumb, on, dis) => `<button class="opt" type="bu
 const toggleBtn = (act, label, on) => `<button class="switch" type="button" data-act="${act}" aria-pressed="${on}"><span class="knob"></span>${label}</button>`;
 function stPanelHTML() {
   const st = gayaLengkap(S.create.style), L = st.latar;
-  if (stTab === 'tata') return `<p class="eyebrow">Ukuran aksara</p><div class="sizebar"><small>Kecil</small><input type="range" id="sizeRange" min="20" max="100" step="1" value="${Math.round(st.ukuran * 100)}" style="--fill:${(st.ukuran * 100 - 20) / 80 * 100}%" aria-label="Ukuran aksara"><small>Besar</small><output id="sizeOut">${Math.round(st.ukuran * 100)}%</output></div>` +
+  if (stTab === 'tata') return `<p class="eyebrow">Ukuran aksara</p><div class="sizebar" data-sl="ukuran"><small>Kecil</small><input type="range" id="sizeRange" min="20" max="100" step="1" value="${Math.round(st.ukuran * 100)}" style="--fill:${(st.ukuran * 100 - 20) / 80 * 100}%" aria-label="Ukuran aksara"><small>Besar</small><output id="sizeOut">${Math.round(st.ukuran * 100)}%</output></div>` +
+    `<p class="eyebrow">Ukuran keseluruhan</p><div class="sizebar" data-sl="skala"><small>Kecil</small><input type="range" id="scaleRange" min="30" max="100" step="1" value="${Math.round(st.skala * 100)}" style="--fill:${(st.skala * 100 - 30) / 70 * 100}%" aria-label="Ukuran keseluruhan aksara dan tata letak"><small>Besar</small><output id="scaleOut">${Math.round(st.skala * 100)}%</output></div>` +
     `<div class="opts4">${D.TATA_LETAK.map(o => optBtn('tata', o.id, o.label, thumbOf({ tataLetak: o.id, warnaAksara: st.warnaAksara, latar: { warna: st.latar.warna } }), st.tataLetak === o.id)).join('')}</div>`;
   if (stTab === 'bingkai') return toggleBtn('bingOn', 'Pakai bingkai', st.bingkai.aktif) +
     `<div class="opts3">${D.BINGKAI.map(o => optBtn('bingGaya', o.id, o.label, thumbOf({ tataLetak: st.tataLetak, warnaAksara: st.warnaAksara, bingkai: { aktif: true, gaya: o.id, warna: st.bingkai.warna } }), st.bingkai.gaya === o.id, !st.bingkai.aktif)).join('')}</div>` +
@@ -1743,9 +1804,10 @@ $('#stPanel').addEventListener('click', e => {
   }
 });
 $('#stPanel').addEventListener('input', e => {
-  if (e.target.id !== 'sizeRange') return;
-  const v = +e.target.value; S.create.style.ukuran = v / 100;
-  e.target.style.setProperty('--fill', ((v - 20) / 80 * 100) + '%'); $('#sizeOut').textContent = v + '%';
+  const id = e.target.id; if (id !== 'sizeRange' && id !== 'scaleRange') return;
+  const v = +e.target.value, sc = id === 'scaleRange';
+  if (sc) { S.create.style.skala = v / 100; $('#scaleOut').textContent = v + '%'; e.target.style.setProperty('--fill', ((v - 30) / 70 * 100) + '%'); }
+  else { S.create.style.ukuran = v / 100; $('#sizeOut').textContent = v + '%'; e.target.style.setProperty('--fill', ((v - 20) / 80 * 100) + '%'); }
   if (!stRaf) stRaf = requestAnimationFrame(() => { stRaf = 0; paintPreview($('#stPreview')); });   // batasi gambar ulang agar geseran halus
 });
 $('#backEdit').addEventListener('click', () => go('create'));
@@ -1961,7 +2023,8 @@ function renderCust() {
   const chips = $('#cuChips'); chips.innerHTML = '';
   D.PRODUCTS.forEach(x => chips.append(el('button', { class: 'chip', type: 'button', 'data-sh': 'prod', 'data-v': x.id, 'aria-pressed': x.id === H.product ? 'true' : 'false' }, x.chip)));
   const tc = $('#cuText'); tc.innerHTML = '';
-  if (has) tc.append(aks(typedOf(toks)), el('span', { class: 'lat' }, latinOf(toks)));
+  if (has) { const lg = lenOf(toks) > 22;                              // tulisan panjang (pantun): hanya Latin, maksimal 3 baris
+    tc.append(...(lg ? [] : [aks(typedOf(toks))]), el('span', { class: 'lat' + (lg ? ' clamp' : '') }, latinOf(toks))); }
   else tc.append(el('span', { class: 'lat phold' }, 'Belum ada tulisan. Tulis dulu.'));
   tc.append(el('button', { class: 'btn small' + (has ? '' : ' yellow'), type: 'button', 'data-sh': 'change' }, has ? 'Ganti' : 'Tulis'));
   const sz = $('#cuSizes'); sz.innerHTML = '';
@@ -2205,7 +2268,7 @@ function galleryAdd() {
 function tryWord(id) {
   const it = galItems().find(i => i.id === id); if (!it) return;
   const had = hasText(), C = S.create;
-  C.tokens = it.mine ? it.tokens.map(k => ({ ...k })) : parseLatin(it.typed);
+  C.tokens = it.mine ? it.tokens.map(k => ({ ...k })) : parseLatin(it.typed); C.caret = null;
   C.cap = 0; C.num = false;
   if (had) toast(`Tulisan di Create diganti dengan "${it.lat}".`, false);
   go('create');

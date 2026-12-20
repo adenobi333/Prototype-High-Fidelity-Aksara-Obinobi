@@ -155,3 +155,17 @@ warnaAksara, latar: { tipe: 'polos'|'garis'|'titik', warna, transparan }, rasio:
 6. **Melingkar:** mulai jam 9. Radius lingkaran dalam dihitung eksak: `Ro' = √((Ro − HM − 2·GY)² − (wmax/2)²)`, jadi sudut luar sel tidak menyentuh lingkaran luar.
 7. **Hasil:** tombol `#btnRestyle` ("← Ubah gaya") → `go('create','gaya')`; tulisan, gaya, dan tab terakhir tetap; karya lama di galeri tidak ditimpa.
 8. **Caption/watermark:** `luminans()` pada warna latar; latar gelap (< .45) memakai `CREAM`, selain itu `SOFT`; latar transparan memakai warna aksara.
+
+## Revisi Prompt 9 — Kursor, ukuran keseluruhan, Vertikal, Persegi, Melingkar (`?v=20261225a`)
+- **Kursor bergeser.** `S.create.caret` = `null` (ikut ujung) atau indeks token. Ketikan, spasi, kapital, Hapus, dan saran kata bekerja di posisi kursor.
+  Digeser dengan tombol ◀ ▶ di sisi kanan baris Latin, dengan mengetuk teks Latin (kiri/kanan huruf) atau suku kata aksara (kiri/kanan suku kata), dan dengan panah, Home, End di keyboard fisik.
+  Baris aksara dibuat per suku kata (`.sy`; suku kata dekat kursor disorot), baris Latin per token (`.t`). Teks sangat panjang: kotak aksara dan Latin bisa digulir otomatis mengikuti kursor.
+- **Batas karakter** `D.MAXLEN` = 150 (dihitung seperti sebelumnya: karakter Latin termasuk spasi dan tanda baca). Penghitung tampil mulai 75% batas. Caption di bawah komposisi menjadi maksimal dua baris (dipotong dengan …).
+  BUTUH KONFIRMASI ADE: angka 150.
+- **Ukuran keseluruhan.** `style.skala` (30–100%, bawaan 100%) mengecilkan seluruh objek (aksara + jalur tata letak) secara seragam di tengah kanvas. `style.ukuran` tetap untuk ukuran aksara saja. Caption dan watermark tidak ikut diskalakan.
+- **Vertikal.** Konsonan mati menjadi sel sendiri di bawah suku katanya (`sel(tokens, true)` → `syllabify(..., pisahKoda)`). Tata letak lain tidak berubah.
+- **Persegi.** Kata tidak pernah dipecah per suku kata: satu kata selalu di satu sisi; bila tidak muat, seluruh kata pindah ke sisi berikutnya, lalu ke persegi dalam. Kata lebih panjang dari satu sisi membuat huruf mengecil.
+  Susunan kincir: tiap sisi = panjang penuh − 1 tinggi sel (tanpa cadangan sudut di kedua ujung). `KOTAK_CAP` 0,42 → 0,70.
+- **Melingkar.** Jarak sudut antarsel lebih rapat (`rm = ri + .4·HM`), celah antarlingkaran `1,2·GY`, lingkaran terakhir yang terisi ≥ 62% dirapikan menjadi lingkaran penuh. `MELING_CAP` 0,42 → 0,70.
+- **Toko.** Kartu "Tulisan" memakai Latin saja (maksimal 3 baris) untuk tulisan lebih dari 22 karakter.
+- Papan ketik: monitor diberi tinggi minimal ±205 px (tombol sedikit lebih pendek) agar bait pantun terbaca 2–3 baris.

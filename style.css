@@ -1371,3 +1371,31 @@ input[type="range"]:focus-visible { outline: 3px solid var(--yellow); outline-of
 .resultview .ctrls { gap: 10px; }
 .resultview h1 { margin: 0; }
 .resultview .qr { width: 80px; height: 80px; }
+
+/* ==========================================================================
+   PROMPT 9 — kursor yang bisa digeser, batas karakter 150, slider ukuran keseluruhan
+   ========================================================================== */
+.monitor { grid-template-rows: minmax(0, 1fr) auto auto; }
+.mon-latrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.mon-nav { display: flex; gap: 6px; }
+.mon-arrow { width: 44px; height: 38px; display: grid; place-items: center; border: 0; border-radius: 12px; color: var(--ink); background: var(--yellow, #fbeb6f);
+  box-shadow: 0 3px 0 rgba(91, 70, 80, .35); transition: transform .08s, box-shadow .08s; }
+.mon-arrow:active, .mon-arrow.is-pressed { transform: translateY(2px); box-shadow: 0 1px 0 rgba(91, 70, 80, .35); }
+.mon-arrow:disabled { opacity: .35; box-shadow: none; }
+.mon-aks.long { overflow-y: auto; align-items: flex-start; -webkit-overflow-scrolling: touch; }
+.mon-aks .aks { cursor: text; }
+.mon-aks .sy { border-radius: .12em; }
+.mon-aks .sy.at { background: rgba(251, 235, 111, .7); box-shadow: 0 0 0 .06em rgba(251, 235, 111, .7); }
+.mon-latin { white-space: pre-wrap; max-height: 3.1em; overflow-y: auto; line-height: 1.5; cursor: text; margin-top: 0; }
+.mon-latrow { border-top: 1.5px solid rgba(91, 70, 80, .22); margin-top: 8px; padding-top: 8px; }
+.mon-latrow .mon-latin { border-top: 0; margin-top: 0; padding-top: 0; }
+.mon-latin .t { border-radius: 4px; }
+.mon-latin .cur { margin-left: 0; margin-right: 0; }
+.mon-note { margin: 2px 0 0; font-size: .78em; }
+@media (max-width: 560px) { .mon-aks { padding-right: 0; } }
+@media (min-width: 700px) {
+  /* monitor lebih tinggi (≥ 205px) agar bait pantun terlihat 2–3 baris; tombol sedikit lebih pendek */
+  .kbview .kbd { --kh: clamp(42px, calc((var(--vh) - var(--hh) - 40px - 60px - 205px - 5 * var(--kg)) / 5), 80px); }
+}
+
+.txtcard .lat.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: .92em; line-height: 1.35; }

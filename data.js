@@ -247,7 +247,7 @@ const OBI = {
     ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
     ['.', ',', '?', '!', ':', ';', '(', ')', '/', "'", '"']
   ],
-  MAXLEN: 40,
+  MAXLEN: 150,
 
   /* Saran kata. Ejaan = ejaan Latin Obinobi: ê = e pepet, è = e taling, ô = o terbuka; kata berakhiran k ditulis dengan k biasa
      (pengguna memilih k atau glotal sendiri); hanya kôdôʔ dan bèbèʔ yang memakai glotal. WORDS_EJA = ejaan biasa, hanya untuk uji ?uji=1.
@@ -300,7 +300,7 @@ const OBI = {
   PRACTICE: ['k', 'o', 'p', 'i'],
 
   /* Gaya hasil (layar 9) */
-  STYLE_DEFAULT: { tataLetak: 'horizontal', ukuran: 1, bingkai: { aktif: false, gaya: 'satu', warna: '#C4295D' }, warnaAksara: '#C4295D',
+  STYLE_DEFAULT: { tataLetak: 'horizontal', ukuran: 1, skala: 1, bingkai: { aktif: false, gaya: 'satu', warna: '#C4295D' }, warnaAksara: '#C4295D',
                    latar: { tipe: 'polos', warna: '#FEF9D0', transparan: false }, rasio: '1:1' },
   TATA_LETAK: [ { id: 'horizontal', label: 'Horizontal' }, { id: 'vertikal', label: 'Vertikal' }, { id: 'kotak', label: 'Persegi' }, { id: 'melingkar', label: 'Melingkar' } ],
   BINGKAI: [ { id: 'satu', label: 'Satu garis' }, { id: 'dua', label: 'Dua garis' }, { id: 'organik', label: 'Garis organik' } ],

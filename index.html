@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#c4295d">
   <title>Obinobi · Simulasi booth</title>
   <link rel="preload" href="obinobi.otf" as="font" type="font/otf" crossorigin>
-  <link rel="stylesheet" href="style.css?v=20261224a">
+  <link rel="stylesheet" href="style.css?v=20261225a">
 </head>
 <body data-screen="awal">
 
@@ -187,8 +187,14 @@
         <div class="monitor" id="monitor">
           <button class="mon-clear" id="monClear" type="button">Hapus semua</button>
           <div class="mon-aks" id="monAks" aria-hidden="true"></div>
-          <div class="mon-latin" id="monLatin" aria-live="polite"></div>
-          <p class="mon-note" id="monNote" hidden>Batas 40 karakter tercapai. Hapus untuk menambah.</p>
+          <div class="mon-latrow">
+            <div class="mon-latin" id="monLatin" aria-live="polite"></div>
+            <div class="mon-nav" role="group" aria-label="Geser kursor">
+              <button class="mon-arrow" id="monL" type="button" aria-label="Geser kursor ke kiri"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button class="mon-arrow" id="monR" type="button" aria-label="Geser kursor ke kanan"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+          </div>
+          <p class="mon-note" id="monNote" hidden></p>
         </div>
         <div class="kbd" id="kbd">
           <div class="kbub" id="kbub" aria-hidden="true"></div>
@@ -457,7 +463,7 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastTxt"></span><button class="linkbtn" id="toastLink" type="button" data-go="galeri">Lihat galeri</button></div>
 
-<script src="data.js?v=20261224a"></script>
-<script src="script.js?v=20261224a"></script>
+<script src="data.js?v=20261225a"></script>
+<script src="script.js?v=20261225a"></script>
 </body>
 </html>
