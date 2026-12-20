@@ -120,3 +120,11 @@ Pengguna sasaran: Penutur bahasa Indonesia, penyuka seni dan desain grafis khusu
 
 - **Uji kata contoh:** buka `index.html?uji=1`; konsol mencantumkan kata contoh (`words`) yang ejaan Latin-nya tidak cocok dengan `eja` (ejaan biasa) di `data.js`.
 - **Aksen hias:** `aksenSudut(kontainer, namaSet, opsi)` memasang 6 sampai 9 aksara besar (20 sampai 40% tinggi layar, kuning `#FFD43B` dan magenta muda `#D9668A`) di belakang konten. Glyph per halaman ada di `D.AKSEN`; posisi dihitung otomatis dengan seed tetap: tidak boleh menyentuh teks, tombol, atau tabel; boleh tertutup foto/kartu asal terlihat minimal 60%; boleh menyembul sampai 35% diameter dari tepi. Dihitung ulang saat layar berubah dan setelah foto termuat. Terpasang di Cerita, Sistem tulis, Huruf, Suku kata, Komunitas, Lisensi, Kolaborasi, dan Toko (hanya area judul). Tidak dipasang di Kreasikan, Standby, dan Beranda. Pada halaman padat jumlahnya bisa kurang dari 6.
+
+## Prompt 6, Bagian 1 — Papan ketik
+
+- Layar papan ketik muat satu layar di bawah header (tinggi tombol `--kh` dihitung dari `--vh`/`--hh`), tanpa gulir.
+- Tombol magenta timbul seperti v19; saat ditekan turun 2 px + kilau kuning.
+- Tombol vokal hanya menampilkan mahkota: `.cb` (overflow hidden) + offset per vokal `D.KEYS[].crown` (em, hasil ukur font).
+- Kapital 3 status: `S.create.cap` = 0 mati / 1 satu huruf / 2 terkunci (kunci kuning + ikon gembok `D.ICONS.lock`). Token menyimpan `c`.
+- Saran kata selalu ≥ 3 chip: awalan → `D.WORDS`, lalu `D.POPULER`; kosong → `D.SUGGEST_DEFAULT`. `D.WORDS` ≥ 150 kata, `D.WORDS_EJA` ejaan biasa untuk uji `?uji=1`.

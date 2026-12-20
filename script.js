@@ -48,7 +48,7 @@ const findLetter = id => ALL.find(l => l.typed === id);
 
 /* ---------- state (memori saja) ---------- */
 const fresh = () => ({ tab: 'vokal', cs: 'kecil', letter: 'a', cell: null,
-  create: { tokens: [], cap: false, num: false, practice: false, style: { ...D.STYLE_DEFAULT }, gallery: [], savedKey: '' },
+  create: { tokens: [], cap: 0, num: false, practice: false, style: { ...D.STYLE_DEFAULT }, gallery: [], savedKey: '' },
   shop: { product: 'kaos', size: 'M', color: 'putih', qty: 1, cart: [], seq: 0, pay: 'kasir', name: '', nameEdited: false, order: null },
   comm: { sort: 'baru', liked: {}, reg: {}, join: { name: '', email: '', minat: ['belajar'], done: null, err: {} } },
   collab: { need: '', brand: '', contact: '', email: '', msg: '', done: false, err: {} } });
@@ -1072,7 +1072,10 @@ const WORD_TOKS = D.WORDS.map(w => ({ w, toks: parseLatin(w) }));
 let kbBuilt = false, bubT = 0, bubAt = 0, repT = 0, repI = 0;
 const lblOf = d => (d.t === 'q' ? 'ʔ' : d.lat);
 function mkKey(o) {
-  const kids = [aks(o.aks || '', 'ka')];
+  // tombol vokal: hanya MAHKOTA aksara (tanpa cincin/dasar). Wadah ber-overflow hidden, glyph digeser per vokal (D.KEYS[].crown).
+  const kids = [o.crown !== undefined
+    ? el('span', { class: 'cb', style: `--cy:${o.crown}` }, aks(o.aks || '', 'ka'))
+    : aks(o.aks || '', 'ka')];
   if (o.lat) kids.push(el('small', {}, o.short ? [el('span', { class: 'lf' }, o.lat), el('span', { class: 'ls' }, o.short)] : o.lat));
   if (o.big) { kids.length = 0; kids.push(el('b', {}, o.big), o.lat && el('small', {}, o.lat)); }
   return el('button', { class: 'key ' + (o.cls || ''), type: 'button', 'data-nodelay': '', 'data-k': o.k, 'data-t': o.t || '', 'data-bl': o.bl || '', 'aria-label': o.label || o.lat || o.aks }, kids);
@@ -1084,11 +1087,11 @@ function buildKb() {
     abc.append(el('div', { class: 'krow' + (ri === 3 ? ' pad8' : '') }, r.map(d => {
       const vow = VOWS.has(d.t), lat = lblOf(d), sh = d.t === 'q' ? 'ʔ' : (d.lat.split(' ')[0]);
       const sh2 = d.t === 'euu' ? 'ê' : d.t === 'eee' ? 'è' : d.t === 'ooo' ? 'ô' : sh;
-      return mkKey({ k: 'tok', t: d.t, aks: d.t, bl: latin(d.t), lat: d.t === 'q' ? 'ʔ glotal' : d.lat, short: sh2, cls: vow ? 'vow' : '', label: d.lat });
+      return mkKey({ k: 'tok', t: d.t, aks: d.t, bl: latin(d.t), lat: d.t === 'q' ? 'ʔ glotal' : d.lat, short: sh2, cls: vow ? 'vow' : '', label: d.lat, crown: vow ? d.crown : undefined });
     })));
   });
   abc.append(el('div', { class: 'krow last' },
-    mkKey({ k: 'cap', aks: 'Kapital', bl: 'Kapital', lat: 'Kapital', cls: 'ctl wide cap' }),
+    mkKey({ k: 'cap', aks: 'Kapital', bl: 'Kapital', lat: 'Kapital', cls: 'ctl wide cap', label: 'Kapital: mati' }),
     mkKey({ k: 'num', big: '123', bl: 'Angka & tanda', lat: '123 · angka & tanda', cls: 'ctl mid', label: 'Angka dan tanda baca' }),
     mkKey({ k: 'space', aks: 'Spasi', bl: 'Spasi', lat: 'Spasi', cls: 'ctl' }),
     mkKey({ k: 'del', aks: 'Hapus', bl: 'Hapus', lat: 'Hapus', cls: 'ctl wide' })));
@@ -1098,17 +1101,30 @@ function buildKb() {
     mkKey({ k: 'abc', big: 'ABC', bl: 'Huruf', lat: 'kembali ke huruf', cls: 'ctl mid', label: 'Kembali ke huruf' }),
     mkKey({ k: 'space', aks: 'Spasi', bl: 'Spasi', lat: 'Spasi', cls: 'ctl' }),
     mkKey({ k: 'del', aks: 'Hapus', bl: 'Hapus', lat: 'Hapus', cls: 'ctl wide' })));
+  const capK = $('.key.cap', abc); if (capK) { capK.append(el('span', { class: 'ico lockico', 'data-icon': 'lock', 'aria-hidden': 'true' })); fillIcons(capK); }
   rows.append(abc, num);
   kbBuilt = true;
 }
+/* Label gabungan pada mode Kapital: "kh / x / q" → "Kh / X / Q", "f / v" → "F / V", "ng" → "Ng", "ê e pepet" → "Ê e pepet". */
+function capLabel(t) {
+  if (t.includes(' / ')) return t.split(' / ').map(cap).join(' / ');
+  return /^[a-zêèô]/.test(t) ? cap(t) : t;
+}
 function paintKeys() {
-  const C = S.create, full = lenOf(C.tokens) >= D.MAXLEN;
+  const C = S.create, full = lenOf(C.tokens) >= D.MAXLEN, kap = C.cap > 0;
   $('.rows-abc').hidden = C.num; $('.rows-num').hidden = !C.num;
   $$('#kbRows .key').forEach(k => {
     const t = k.dataset.t, kind = k.dataset.k;
-    if (kind === 'tok' && /^[a-z]+$/.test(t)) { k.querySelector('.aks').textContent = C.cap ? cap(t) : t; k.dataset.bl = latin(C.cap ? cap(t) : t); }
-    else if (kind === 'tok') k.querySelector('.aks').textContent = t;
-    if (kind === 'cap') { k.classList.toggle('on', C.cap); k.setAttribute('aria-pressed', C.cap ? 'true' : 'false'); }
+    if (kind === 'tok' && /^[a-z]+$/.test(t)) {
+      k.querySelector('.aks').textContent = kap ? cap(t) : t; k.dataset.bl = latin(kap ? cap(t) : t);
+      $$('small span', k).forEach(sp => { if (sp.dataset.l0 === undefined) sp.dataset.l0 = sp.textContent; sp.textContent = kap ? capLabel(sp.dataset.l0) : sp.dataset.l0; });
+      const lab = $('small .lf', k); if (lab) k.setAttribute('aria-label', lab.textContent);
+    } else if (kind === 'tok') k.querySelector('.aks').textContent = t;
+    if (kind === 'cap') {
+      k.classList.toggle('on', C.cap === 1); k.classList.toggle('lock', C.cap === 2);
+      k.setAttribute('aria-pressed', C.cap > 0 ? 'true' : 'false');
+      k.setAttribute('aria-label', ['Kapital: mati', 'Kapital: satu huruf', 'Kapital: terkunci'][C.cap]);
+    }
     k.classList.toggle('dim', full && (kind === 'tok' || kind === 'space'));
     k.classList.toggle('hint', false);
   });
@@ -1116,7 +1132,8 @@ function paintKeys() {
 function showBubble(k) {
   const bub = $('#kbub'), a0 = k.querySelector('.aks'), b0 = k.querySelector('b'), f = { isAks: !!a0, aks: a0 ? a0.textContent : (b0 ? b0.textContent : ''), lat: k.dataset.bl || '' }, kd = $('#kbd').getBoundingClientRect(), r = k.getBoundingClientRect();
   bub.innerHTML = '';
-  bub.append(f.isAks ? aks(f.aks) : el('b', { style: 'font-size:1.8em;line-height:1.6' }, f.aks), el('b', {}, f.lat));
+  const cb = k.querySelector('.cb');
+  bub.append(cb ? cb.cloneNode(true) : f.isAks ? aks(f.aks) : el('b', { style: 'font-size:1.8em;line-height:1.6' }, f.aks), el('b', {}, f.lat));
   const bw = bub.offsetWidth || 90;
   let x = r.left - kd.left + r.width / 2;
   x = clamp(x, bw / 2 + 2, kd.width - bw / 2 - 2);
@@ -1133,23 +1150,23 @@ function addToken(t, up) {
   const C = S.create;
   if (lenOf(C.tokens) >= D.MAXLEN) return false;
   const isLetter = /^[a-z]+$/.test(t);
-  const tok = { t, c: isLetter && (C.cap || !!up) };
+  const tok = { t, c: isLetter && (C.cap > 0 || !!up) };
   C.tokens.push(tok);
   if (lenOf(C.tokens) > D.MAXLEN) { C.tokens.pop(); return false; }
-  if (isLetter && C.cap) C.cap = false;
+  if (isLetter && C.cap === 1) C.cap = 0;                                   // kapital sekali: hanya huruf berikutnya
   const prev = C.tokens[C.tokens.length - 2];
   if (VOWS.has(t) && prev && CONS.has(prev.t)) playSound(soundKey((prev.t + t).toLowerCase()));      // suku kata selesai
   refreshKb(true);
   return true;
 }
 function delToken() { const C = S.create; if (C.tokens.length) { C.tokens.pop(); refreshKb(false); } }
-function clearAll() { const C = S.create; C.tokens = []; C.cap = false; refreshKb(false); }
+function clearAll() { const C = S.create; C.tokens = []; C.cap = 0; refreshKb(false); }
 function keyAction(k) {
   const C = S.create;
   switch (k.dataset.k) {
     case 'tok': return addToken(k.dataset.t);
     case 'space': { if (lenOf(C.tokens) < D.MAXLEN && C.tokens.length && C.tokens[C.tokens.length - 1].t !== ' ') addToken(' '); return; }
-    case 'cap': C.cap = !C.cap; return paintKeys();
+    case 'cap': C.cap = (C.cap + 1) % 3; return paintKeys();                // 0 mati → 1 sekali → 2 terkunci → 0
     case 'num': C.num = true; return paintKeys();
     case 'abc': C.num = false; return paintKeys();
     case 'del': return delToken();
@@ -1194,17 +1211,29 @@ function currentWord() {
 }
 function renderSugs() {
   const C = S.create, cw = currentWord(), box = $('#sugs'); box.innerHTML = '';
-  const pre = cw.toks.map(k => k.t).join('');
-  let list;
-  if (!pre) list = D.SUGGEST_DEFAULT.map(w => WORD_TOKS.find(x => x.w === w) || { w, toks: parseLatin(w) });
-  else list = WORD_TOKS.filter(x => { const wt = x.toks.map(k => k.t).join(''); return wt.startsWith(pre) && wt !== pre; });
-  list.slice(0, 3).forEach(x => {
+  const pre = cw.toks.map(k => k.t).join('');                      // awalan (huruf kecil), termasuk konsonan yang menunggu vokal
+  const byW = w => WORD_TOKS.find(x => x.w === w) || { w, toks: parseLatin(w) };
+  const tokStrOf = x => x.toks.map(k => k.t).join('');
+  let list = [];
+  if (!pre) list = D.SUGGEST_DEFAULT.map(byW);
+  else list = WORD_TOKS.filter(x => { const wt = tokStrOf(x); return wt.startsWith(pre) && wt !== pre; });
+  // kurang dari 3: lengkapi dengan kata populer yang belum tampil (dan bukan kata yang sama persis dengan ketikan)
+  const have = new Set(list.map(x => x.w));
+  for (const w of D.POPULER) {
+    if (list.length >= 4) break;
+    const x = byW(w); if (have.has(w) || (pre && tokStrOf(x) === pre)) continue;
+    if (list.length >= 3) break;
+    list.push(x); have.add(w);
+  }
+  list.slice(0, 4).forEach(x => {
     const toks = x.toks.map((k, i) => ({ t: k.t, c: i === 0 && cw.toks.length ? cw.toks[0].c : k.c }));
     const typed = typedOf(toks), after = [...C.tokens.slice(0, cw.start), ...toks, { t: ' ', c: false }];
     const bad = lenOf(after) > D.MAXLEN;
-    box.append(el('button', { class: 'sug', type: 'button', 'data-sug': x.w, disabled: bad, 'aria-label': 'Saran: ' + latin(typed) },
-      aks(typed), el('b', {}, latin(typed))));
+    box.append(el('button', { class: 'sug' + (bad ? ' bad' : ''), type: 'button', 'data-sug': x.w, disabled: bad, 'aria-label': 'Saran: ' + latin(typed) },
+      aks(typed), el('b', {}, latin(typed)), bad ? el('small', {}, 'terlalu panjang') : null));
   });
+  // maksimal 4 bila muat: buang chip terakhir selama meluap, tetapi sisakan 3
+  while (box.children.length > 3 && box.scrollWidth > box.clientWidth + 1) box.lastElementChild.remove();
 }
 function applySug(w) {
   const C = S.create, cw = currentWord(), x = WORD_TOKS.find(i => i.w === w); if (!x) return;
@@ -1862,7 +1891,7 @@ function tryWord(id) {
   const it = galItems().find(i => i.id === id); if (!it) return;
   const had = hasText(), C = S.create;
   C.tokens = it.mine ? it.tokens.map(k => ({ ...k })) : parseLatin(it.typed);
-  C.cap = false; C.num = false;
+  C.cap = 0; C.num = false;
   if (had) toast(`Tulisan di Create diganti dengan "${it.lat}".`, false);
   go('create');
 }
@@ -2139,7 +2168,12 @@ if (/[?&]uji=1/.test(location.search)) {
     if (e === undefined) salah.push(`${L.typed}: "${w}" tidak punya ejaan pembanding (eja)`);
     else if (norm(w) !== e) salah.push(`${L.typed}: "${w}" → "${latin(w)}" (setelah normalisasi "${norm(w)}") ≠ "${e}"`);
   }));
-  console.info('[uji=1] kata contoh diperiksa; ketidakcocokan: ' + salah.length);
+  (D.WORDS || []).forEach((w, i) => {                              // daftar saran kata: Latin Obinobi → token → ketikan → Latin → normalisasi = ejaan biasa (WORDS_EJA)
+    const e = (D.WORDS_EJA || [])[i], tok = parseLatin(w), back = norm(latinOf(tok.map(k => ({ t: k.t, c: false }))));
+    if (e === undefined) salah.push(`WORDS: "${w}" tanpa ejaan pembanding`);
+    else if (back !== e.toLowerCase()) salah.push(`WORDS: "${w}" → "${back}" ≠ "${e}"`);
+  });
+  console.info('[uji=1] kata contoh dan saran kata diperiksa; ketidakcocokan: ' + salah.length);
   salah.forEach(x => console.warn('[uji=1] ' + x));
 }
 })();

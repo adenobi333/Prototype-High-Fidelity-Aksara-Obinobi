@@ -55,6 +55,7 @@ const OBI = {
   ICONS: {
     eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     book: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/>',
+    lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1"/>',
     pen: '<path d="M4 20l1-4L17 4l3 3L8 19l-4 1z"/><path d="M14.5 6.5l3 3"/>',
     bag: '<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
     people: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2c2.7.2 4.5 2.4 4.5 5.8"/>',
@@ -227,9 +228,11 @@ const OBI = {
        è = eee, ê = euu, ô = ooo, glotal = q, kh / x / q = kh (x dan v otomatis sama dengan kh / f).
      lat = keterangan Latin kecil pada tombol.
      ========================================================================== */
+  /* crown = pusat vertikal MAHKOTA aksara vokal (em, dihitung dari tepi atas kotak line-height 1), diukur dari bentuk tinta font.
+     Dipakai tombol vokal (hanya mahkota) dan gelembung pratinjau. */
   KEYS: [
-    [ { t: 'i', lat: 'i' }, { t: 'euu', lat: 'ê e pepet' }, { t: 'e', lat: 'e' }, { t: 'eee', lat: 'è e taling' },
-      { t: 'a', lat: 'a' }, { t: 'ooo', lat: 'ô o terbuka' }, { t: 'o', lat: 'o' }, { t: 'u', lat: 'u' } ],
+    [ { t: 'i', crown: -0.08, lat: 'i' }, { t: 'euu', crown: -0.09, lat: 'ê e pepet' }, { t: 'e', crown: -0.082, lat: 'e' }, { t: 'eee', crown: -0.08, lat: 'è e taling' },
+      { t: 'a', crown: -0.08, lat: 'a' }, { t: 'ooo', crown: -0.085, lat: 'ô o terbuka' }, { t: 'o', crown: -0.085, lat: 'o' }, { t: 'u', crown: -0.085, lat: 'u' } ],
     [ { t: 'd', lat: 'd' }, { t: 't', lat: 't' }, { t: 'n', lat: 'n' }, { t: 'ng', lat: 'ng' },
       { t: 'k', lat: 'k' }, { t: 'kh', lat: 'kh / x / q' }, { t: 'g', lat: 'g' }, { t: 'q', lat: 'glotal' } ],
     [ { t: 'f', lat: 'f / v' }, { t: 's', lat: 's' }, { t: 'sy', lat: 'sy' }, { t: 'z', lat: 'z' },
@@ -246,15 +249,52 @@ const OBI = {
   ],
   MAXLEN: 40,
 
-  /* Saran kata bawaan dan daftar kata umum (±40). Ejaan = ejaan Latin Obinobi: ê = e pepet, è = e taling, ô = o terbuka.
-     BUTUH KONFIRMASI ADE: pelafalan e pepet pada kata contoh (sêlamat, têman, kêluarga, bêlajar, sênyum, sêmangat)
-     dan kata berakhiran k (tidak dipakai agar tidak perlu memutuskan k atau glotal di akhir kata). */
-  SUGGEST_DEFAULT: ['kopi', 'pagi', 'rumah'],
-  WORDS: ['kopi', 'pagi', 'rumah', 'sahabat', 'sêlamat', 'malam', 'siang', 'sore', 'makan', 'minum',
-          'bunga', 'angin', 'hujan', 'cinta', 'bahagia', 'sênyum', 'rindu', 'harapan', 'mimpi', 'laut',
-          'gunung', 'langit', 'bintang', 'bulan', 'matahari', 'kota', 'desa', 'jalan', 'buku', 'karya',
-          'aksara', 'bahasa', 'nama', 'têman', 'kêluarga', 'ibu', 'hati', 'warna', 'tulis', 'baca',
-          'bêlajar', 'damai', 'sayang', 'nusantara', 'sêmangat', 'indonesia'],
+  /* Saran kata. Ejaan = ejaan Latin Obinobi: ê = e pepet, è = e taling, ô = o terbuka; kata berakhiran k ditulis dengan k biasa
+     (pengguna memilih k atau glotal sendiri); hanya kôdôʔ dan bèbèʔ yang memakai glotal. WORDS_EJA = ejaan biasa, hanya untuk uji ?uji=1.
+     BUTUH KONFIRMASI ADE: pilihan ê / è / ô pada kata baru (daftar kata yang ragu ada di laporan). */
+  SUGGEST_DEFAULT: ['kopi', 'pagi', 'rumah', 'nama'],
+  POPULER: ['kopi', 'pagi', 'rumah', 'nama', 'makan', 'cinta', 'bunga', 'sahabat', 'bahagia', 'sêlamat',
+            'hujan', 'laut', 'malam', 'buku', 'mimpi', 'sênyum', 'ibu', 'bapak', 'sayang', 'aksara'],
+  WORDS: ['kopi', 'pagi', 'rumah', 'nama', 'sahabat', 'sêlamat', 'malam', 'siang', 'sore', 'makan', 'minum', 'bunga',
+          'angin', 'hujan', 'cinta', 'bahagia', 'sênyum', 'rindu', 'harapan', 'mimpi', 'laut', 'gunung', 'langit',
+          'bintang', 'bulan', 'matahari', 'kota', 'desa', 'jalan', 'buku', 'karya', 'aksara', 'bahasa', 'têman',
+          'kêluarga', 'ibu', 'hati', 'warna', 'tulis', 'baca', 'bêlajar', 'damai', 'sayang', 'nusantara', 'sêmangat',
+          'indonesia', 'bapak', 'anak', 'tidak', 'banyak', 'ênak', 'kakak', 'kotak', 'cantik', 'baik', 'naik', 'kaki',
+          'tangan', 'sêkolah', 'dêngan', 'bêsar', 'kêcil', 'pêrgi', 'mênari', 'nêgara', 'pêmuda', 'tênang', 'sêdih',
+          'sênang', 'sêmua', 'kêmbali', 'mêmbaca', 'hêbat', 'lêbih', 'bêlum', 'têrima', 'dêkat', 'jêlas', 'pêrahu',
+          'kêtupat', 'sêmut', 'êmpat', 'êmas', 'bêbas', 'bêrani', 'têrbang', 'sêlalu', 'têtangga', 'pêlangi', 'mêrah',
+          'kêmarin', 'sêperti', 'têlur', 'pêsan', 'mêrêka', 'sêtiap', 'sêbuah', 'bêrsama', 'kêrja', 'têrang', 'mêlati',
+          'pêlan', 'bênar', 'sêgera', 'pêduli', 'mèja', 'tèh', 'kalèng', 'bèbèk', 'bèli', 'nènèk', 'ôbat', 'môtôr',
+          'bôtôl', 'ôrang', 'tômat', 'dôktêr', 'bôm', 'pôs', 'sôp', 'kôdôk', 'roti', 'toko', 'bola', 'topi', 'sate',
+          'lele', 'sambal', 'mata', 'muka', 'tiga', 'dua', 'nasi', 'sapi', 'susu', 'tari', 'lagu', 'rasa', 'cuci',
+          'jari', 'malas', 'gula', 'gigi', 'baju', 'batu', 'dada', 'foto', 'fajar', 'zaman', 'azan', 'payung', 'yoyo',
+          'sawah', 'waktu', 'hari', 'syukur', 'masyarakat', 'khas', 'akhir', 'bunyi', 'nyala', 'Rani', 'Dini', 'Bayu',
+          'Sari', 'Rafi', 'Nadia', 'Èko', 'Tika', 'Wira', 'Ade', 'Budi', 'Siti', 'Agus', 'Dêwi', 'Putri', 'Dimas',
+          'Rina', 'Doni', 'Nina', 'Lina', 'Joko', 'Wati', 'Fajar', 'Citra', 'Dian', 'Hana', 'Indra', 'Kirana', 'Laras',
+          'Maya', 'Putra', 'Raka', 'Sinta', 'Tari', 'Umar', 'Vina', 'Yusuf', 'Surabaya', 'Jakarta', 'Bali', 'Bandung',
+          'Yogyakarta', 'Medan', 'Makassar', 'Malang', 'Sêmarang', 'Palêmbang', 'Lombok', 'Papua', 'Jawa', 'Sumatra',
+          'Kalimantan', 'Sulawesi', 'Maluku', 'Aceh', 'Bogor', 'Solo', 'Indonesia', 'Nusantara', 'Bromo', 'Ambon',
+          'Manado', 'Padang', 'Pontianak', 'Madura', 'Lampung', 'Riau', 'Batam', 'Banyuwangi', 'kôdôʔ', 'bèbèʔ'],
+  WORDS_EJA: ['kopi', 'pagi', 'rumah', 'nama', 'sahabat', 'selamat', 'malam', 'siang', 'sore', 'makan', 'minum', 'bunga',
+          'angin', 'hujan', 'cinta', 'bahagia', 'senyum', 'rindu', 'harapan', 'mimpi', 'laut', 'gunung', 'langit',
+          'bintang', 'bulan', 'matahari', 'kota', 'desa', 'jalan', 'buku', 'karya', 'aksara', 'bahasa', 'teman',
+          'keluarga', 'ibu', 'hati', 'warna', 'tulis', 'baca', 'belajar', 'damai', 'sayang', 'nusantara', 'semangat',
+          'indonesia', 'bapak', 'anak', 'tidak', 'banyak', 'enak', 'kakak', 'kotak', 'cantik', 'baik', 'naik', 'kaki',
+          'tangan', 'sekolah', 'dengan', 'besar', 'kecil', 'pergi', 'menari', 'negara', 'pemuda', 'tenang', 'sedih',
+          'senang', 'semua', 'kembali', 'membaca', 'hebat', 'lebih', 'belum', 'terima', 'dekat', 'jelas', 'perahu',
+          'ketupat', 'semut', 'empat', 'emas', 'bebas', 'berani', 'terbang', 'selalu', 'tetangga', 'pelangi', 'merah',
+          'kemarin', 'seperti', 'telur', 'pesan', 'mereka', 'setiap', 'sebuah', 'bersama', 'kerja', 'terang', 'melati',
+          'pelan', 'benar', 'segera', 'peduli', 'meja', 'teh', 'kaleng', 'bebek', 'beli', 'nenek', 'obat', 'motor',
+          'botol', 'orang', 'tomat', 'dokter', 'bom', 'pos', 'sop', 'kodok', 'roti', 'toko', 'bola', 'topi', 'sate',
+          'lele', 'sambal', 'mata', 'muka', 'tiga', 'dua', 'nasi', 'sapi', 'susu', 'tari', 'lagu', 'rasa', 'cuci',
+          'jari', 'malas', 'gula', 'gigi', 'baju', 'batu', 'dada', 'foto', 'fajar', 'zaman', 'azan', 'payung', 'yoyo',
+          'sawah', 'waktu', 'hari', 'syukur', 'masyarakat', 'khas', 'akhir', 'bunyi', 'nyala', 'Rani', 'Dini', 'Bayu',
+          'Sari', 'Rafi', 'Nadia', 'Eko', 'Tika', 'Wira', 'Ade', 'Budi', 'Siti', 'Agus', 'Dewi', 'Putri', 'Dimas',
+          'Rina', 'Doni', 'Nina', 'Lina', 'Joko', 'Wati', 'Fajar', 'Citra', 'Dian', 'Hana', 'Indra', 'Kirana', 'Laras',
+          'Maya', 'Putra', 'Raka', 'Sinta', 'Tari', 'Umar', 'Vina', 'Yusuf', 'Surabaya', 'Jakarta', 'Bali', 'Bandung',
+          'Yogyakarta', 'Medan', 'Makassar', 'Malang', 'Semarang', 'Palembang', 'Lombok', 'Papua', 'Jawa', 'Sumatra',
+          'Kalimantan', 'Sulawesi', 'Maluku', 'Aceh', 'Bogor', 'Solo', 'Indonesia', 'Nusantara', 'Bromo', 'Ambon',
+          'Manado', 'Padang', 'Pontianak', 'Madura', 'Lampung', 'Riau', 'Batam', 'Banyuwangi', 'kodok', 'bebek'],
 
   /* Latihan "kopi" di panel Panduan */
   PRACTICE: ['k', 'o', 'p', 'i'],
