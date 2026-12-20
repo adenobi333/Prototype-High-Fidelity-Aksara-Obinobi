@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#c4295d">
   <title>Obinobi · Simulasi booth</title>
   <link rel="preload" href="obinobi.otf" as="font" type="font/otf" crossorigin>
-  <link rel="stylesheet" href="style.css?v=20261225a">
+  <link rel="stylesheet" href="style.css?v=20261226a">
 </head>
 <body data-screen="awal">
 
@@ -261,19 +261,20 @@
         <h1>Pilih produk</h1><span class="tagflat">contoh rekaan</span>
       </div>
       <p class="shopsub">Semua produk memakai tulisanmu sendiri.</p>
-      <p class="samplenote" id="catNote" hidden>Memakai contoh. Tulis namamu di <button class="linkbtn" type="button" data-go="create">Kreasikan</button> untuk menggantinya.</p>
       <div class="pgrid" id="pgrid"></div>
       <div class="shopbar">Ambil pesananmu di kasir booth. Pembayaran dilakukan di tempat (simulasi).</div>
     </div>
 
     <!-- LAYAR 12 -->
     <div class="sv custview" id="sv-cust" hidden>
+      <h1>Sesuaikan produk</h1>
       <div class="stage"><div class="pvbox" id="cuPreview"></div><p class="cap" id="cuCap"></p></div>
       <div class="ctrls">
         <p class="eyebrow">Produk</p>
         <div class="chips" id="cuChips" role="group" aria-label="Produk"></div>
         <p class="eyebrow">Tulisan</p>
         <div class="txtcard" id="cuText"></div>
+        <p class="fine warn" id="cuNote" role="status" hidden>Warna aksara disesuaikan agar terbaca.</p>
         <p class="eyebrow" id="cuSizeLbl">Ukuran</p>
         <div class="chips" id="cuSizes" role="group" aria-label="Ukuran"></div>
         <p class="eyebrow" id="cuColLbl">Warna dasar</p>
@@ -283,6 +284,7 @@
           <div class="stepper"><button type="button" data-sh="qty-" data-nodelay aria-label="Kurangi jumlah">−</button><output id="cuQty" aria-live="polite">1</output><button type="button" data-sh="qty+" data-nodelay aria-label="Tambah jumlah">+</button></div>
           <b class="price" id="cuPrice"></b><span class="tagflat">contoh rekaan</span>
         </div>
+        <p class="fine warn" id="cuWhy" role="alert" hidden></p>
         <button class="btn yellow big" id="cuAdd" type="button" data-sh="add">Tambah ke pesanan</button>
       </div>
     </div>
@@ -295,6 +297,7 @@
           <div class="cartcard" id="cartCard"></div>
           <p class="fine light">Harga adalah contoh rekaan.</p>
           <button class="btn" type="button" data-sh="tocat">← Tambah produk</button>
+          <div class="cartsugg" id="cartSugg" hidden></div>
         </div>
         <div class="paycard">
           <h2>Pembayaran</h2>
@@ -343,53 +346,78 @@
           <h1>Galeri karya pengunjung</h1>
           <p class="shopsub">Tulisan dari pengunjung lain (contoh rekaan).</p>
         </div>
-        <button class="btn" id="gAdd" type="button" data-cm="gadd">+ Tambahkan karyaku</button>
+        <div class="gacts">
+          <button class="btn" id="gAdd" type="button" data-cm="gadd">+ Tambahkan karyaku</button>
+          <button class="btn yellow" id="gJoin" type="button" data-go="gabung">Gabung komunitas Obinobi →</button>
+        </div>
       </div>
       <div class="seg gseg" role="tablist" aria-label="Urutan galeri">
         <button class="pill on" type="button" role="tab" data-cm="sort" data-v="baru" aria-selected="true">Terbaru</button>
         <button class="pill" type="button" role="tab" data-cm="sort" data-v="pop" aria-selected="false">Terpopuler</button>
       </div>
       <div class="ggrid" id="ggrid"></div>
-      <div class="crosslink"><button class="btn small yellow" type="button" data-go="gabung">Gabung komunitas Obinobi →</button></div>
     </div>
 
-    <!-- LAYAR 16 -->
-    <div class="cm" id="cm-gabung" hidden>
-      <h1>Gabung komunitas Obinobi</h1>
-      <p class="shopsub">Menulis bersama membuat aksara ini hidup.</p>
-      <div class="cols3">
-        <div class="pcol">
-          <h2>Workshop menulis</h2>
-          <div id="wsList" class="wslist"></div>
+    <!-- LAYAR 16: satu halaman bersambung, empat panel (scroll-snap lembut) -->
+    <div class="cm gabung" id="cm-gabung" hidden>
+      <div class="gbbg" id="gbBg" aria-hidden="true"></div>
+      <button class="btn small gtogal" type="button" data-go="galeri">Lihat galeri</button>
+
+      <section class="gp" id="gp1" aria-labelledby="gp1t">
+        <div class="gp-in ajakan">
+          <div class="ycard">
+            <h1 id="gp1t">Gabung komunitas penulis aksara Obinobi</h1>
+            <p class="lead">Belajar, menulis, dan berkarya bersama. Bergabung gratis. Workshop berbayar.</p>
+            <button class="btn" type="button" data-cm="gnext">Lihat workshop ↓</button>
+          </div>
+          <div id="gbPhoto" class="fotohost"></div>
         </div>
-        <div class="pcol">
-          <h2>Ikuti di Media Sosial</h2>
-          <a class="btn wide" id="btnIg" role="button" data-nodelay target="_blank" rel="noopener">Instagram</a>
-          <button class="btn wide" type="button" data-cm="tiktok">TikTok</button>
-          <button class="btn wide" type="button" data-cm="share">Bagikan tautan</button>
-          <p class="fine">Tagar contoh: <b>#aksaraobinobi</b> (rekaan).</p>
-          <div class="qrline"><div class="qr" id="cmQr" role="img" aria-label="Kode QR simulasi berisi alamat prototipe"></div><small>QR simulasi (berisi alamat prototipe)</small></div>
+        <button class="scrolldown" type="button" data-cm="gnext" aria-label="Gulir ke panel berikutnya"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </section>
+
+      <section class="gp" id="gp2" aria-labelledby="gp2t">
+        <div class="gp-in col">
+          <h2 id="gp2t">Workshop menulis</h2>
+          <p class="fine light">Keanggotaan gratis. Hanya workshop yang berbayar (contoh rekaan).</p>
+          <div id="wsList" class="wslist3"></div>
         </div>
-        <div class="pcol" id="joinCol"></div>
-      </div>
-      <div class="crosslink"><button class="btn small yellow" type="button" data-go="galeri">← Lihat galeri karya</button></div>
+      </section>
+
+      <section class="gp" id="gp3" aria-labelledby="gp3t">
+        <div class="gp-in col">
+          <h2 id="gp3t">Ikuti kami</h2>
+          <div class="pcol ikuti">
+            <div class="ikbtns">
+              <a class="btn wide" id="btnIg" role="button" data-nodelay target="_blank" rel="noopener">Instagram</a>
+              <button class="btn wide" type="button" data-cm="tiktok">TikTok</button>
+              <button class="btn wide" type="button" data-cm="share">Bagikan tautan</button>
+            </div>
+            <p class="fine">Tagar contoh: <b>#aksaraobinobi</b> (rekaan).</p>
+            <div class="qrline"><div class="qr" id="cmQr" role="img" aria-label="Kode QR simulasi berisi alamat prototipe"></div><small>QR simulasi (berisi alamat prototipe)</small></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="gp" id="gp4" aria-labelledby="gp4t">
+        <div class="gp-in col">
+          <div class="pcol" id="joinCol"></div>
+        </div>
+      </section>
     </div>
   </section>
 
   <!-- COLLABORATE: layar 17 -->
   <section class="screen collab" id="s-collab" data-screen="collab" hidden>
-    <h1>Obinobi untuk brand</h1>
-    <p class="shopsub">Identitas visual berbasis aksara untuk brand.</p>
+    <div class="cbhead">
+      <div><h1>Obinobi untuk brand</h1><p class="shopsub">Identitas visual berbasis aksara untuk brand.</p></div>
+      <div class="bersama" id="cbBersama" role="img" aria-label="bersama"></div>
+    </div>
     <div class="cbwrap">
       <div class="cbleft">
         <div class="svclist" id="svcList"></div>
-        <p class="eyebrow">Portofolio (contoh)</p>
-        <div class="pfgrid">
-          <div class="pf"><span>Proyek 1 · contoh</span></div>
-          <div class="pf"><span>Proyek 2 · contoh</span></div>
-          <div class="pf"><span>Proyek 3 · contoh</span></div>
-        </div>
-        <p class="fine light">Foto proyek menyusul.</p>
+        <ol class="flowrow" id="cbFlow" aria-label="Alur inquiry"></ol>
+        <p class="eyebrow">Contoh hasil</p>
+        <div class="pfgrid" id="pfGrid"></div>
       </div>
       <div class="paycard cbform" id="cbForm"></div>
     </div>
@@ -399,11 +427,12 @@
   <section class="screen license" id="s-license" data-screen="license" hidden>
     <h1>Lisensi dan aturan penggunaan</h1>
     <p class="shopsub">Agar aksara dan identitas Obinobi tetap terjaga.</p>
+    <p class="lcdiff" id="lcDiff"></p>
     <div class="cbwrap">
       <div class="lclist" id="lcList"></div>
       <div class="lcright">
         <div class="paycard"><h2>Aturan penggunaan</h2><ul class="urules" id="rulesList"></ul></div>
-        <div class="paycard"><h2>Hubungi tim Obinobi</h2><p>Kontak: <b id="contactMail"></b> <span class="fine">(contoh rekaan)</span></p><button class="btn yellow" type="button" data-cm="ajukan">Ajukan lisensi</button></div>
+        <div class="paycard"><h2>Hubungi tim Obinobi</h2><p>Kontak: <b id="contactMail"></b> <span class="fine">(contoh rekaan)</span></p></div>
       </div>
     </div>
   </section>
@@ -463,7 +492,7 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastTxt"></span><button class="linkbtn" id="toastLink" type="button" data-go="galeri">Lihat galeri</button></div>
 
-<script src="data.js?v=20261225a"></script>
-<script src="script.js?v=20261225a"></script>
+<script src="data.js?v=20261226a"></script>
+<script src="script.js?v=20261226a"></script>
 </body>
 </html>

@@ -51,7 +51,7 @@ const fresh = () => ({ tab: 'vokal', cs: 'kecil', letter: 'a', cell: null,
   create: { tokens: [], caret: null, cap: 0, num: false, practice: false, style: JSON.parse(JSON.stringify(D.STYLE_DEFAULT)), gallery: [], savedKey: '' },
   flow: '',
   shop: { product: 'kaos', size: 'M', color: 'putih', qty: 1, cart: [], seq: 0, pay: 'kasir', name: '', nameEdited: false, order: null },
-  comm: { sort: 'baru', liked: {}, reg: {}, join: { name: '', email: '', minat: ['belajar'], done: null, err: {} } },
+  comm: { sort: 'baru', liked: {}, reg: {}, wsName: '', wsErr: '', join: { name: '', email: '', minat: ['belajar'], done: null, err: {} } },
   collab: { need: '', brand: '', contact: '', email: '', msg: '', done: false, err: {} } });
 let S = fresh();
 const cased = t => (S.cs === 'kapital' ? cap(t) : t);
@@ -556,8 +556,9 @@ function onScroll() { if (!dirty) { dirty = true; requestAnimationFrame(frame); 
 
 /* Gulir halus buatan sendiri (rAF) */
 let tween = null;
+const snapWanted = sc => sc === 'awal' || sc === 'learn' || (sc === 'komunitas' && cur.arg === 'gabung');
 function snapSet(on) { root.dataset.snap = on ? 'on' : 'off'; }
-function cancelTween() { if (tween) { cancelAnimationFrame(tween.raf); tween = null; snapSet(screen === 'awal' || screen === 'learn'); } }
+function cancelTween() { if (tween) { cancelAnimationFrame(tween.raf); tween = null; snapSet(snapWanted(screen)); } }
 function scrollToY(y, instant) {
   y = Math.max(0, Math.round(y));
   cancelTween();
@@ -586,7 +587,7 @@ function scrollToY(y, instant) {
    opsi = { seed, n (6–9), zona: 'judul' (hanya pita judul + tepi atas), keras, lunak (selektor tambahan) }. */
 const AKSEN_REG = [];
 const AKSEN_KERAS_TEKS = 'h1,h2,h3,h4,p,li,label,.eyebrow,.lead,figcaption,small,.stn';
-const AKSEN_KERAS_KOTAK = 'button,.btn,.pill,.seg,.chip,input,textarea,select,.twrap,.lgrid,.info,.kbd,.keyboard,.pcard,.st,.tagflat,.linkbtn';
+const AKSEN_KERAS_KOTAK = '.bersama,.pfgrid,.flowrow,.lcdiff,.ycard,.foto,.wsc,.gtogal,.fotohost,button,.btn,.pill,.seg,.chip,input,textarea,select,.twrap,.lgrid,.info,.kbd,.keyboard,.pcard,.st,.tagflat,.linkbtn';
 const AKSEN_LUNAK = '.photo,.rule,.card,.paycard,.bigcard,.diagram-artikulasi,.demo';
 function aksenSudut(host, set, opsi = {}) {
   host.classList.add('has-aksen');
@@ -954,7 +955,7 @@ function parse() {
   if (name === 'brand') name = 'collaborate';
   if (name === 'lisensi') name = 'license';
   if (name === 'shop' && !['', 'personalisasi', 'pesanan', 'konfirmasi'].includes(arg || '')) arg = '';
-  if (name === 'komunitas') { if (!['galeri', 'gabung'].includes(arg || '')) arg = 'galeri'; if (arg !== 'galeri') arg2 = ''; }
+  if (name === 'komunitas' && !['galeri', 'gabung'].includes(arg || '')) { arg = 'galeri'; arg2 = ''; }
   if (name === 'license' && !D.LICENSES.some(l => l.id === arg)) arg = '';
   if (name === 'collaborate') arg = '';
   if (!AWAL[name] && !LEARN[name] && !SCREENS[name]) name = 'standby';
@@ -975,7 +976,7 @@ function showScreen(sc) {
   $('#s-komunitas').hidden = sc !== 'komunitas';
   $('#s-collab').hidden = sc !== 'collab';
   $('#s-license').hidden = sc !== 'license';
-  snapSet(sc === 'awal' || sc === 'learn');
+  snapSet(snapWanted(sc));
   const top = $('#top');
   if (sc !== 'awal') { top.style.opacity = ''; top.classList.remove('show'); }
   if (changed) { G.key = ''; measure(true); }
@@ -985,8 +986,9 @@ function route() {
   const r = parse(), prev = cur; cur = r;
   paintMenu(r);
   closeMenu();
-  if (!(r.name === 'komunitas' && r.arg === 'galeri' && r.arg2) && !(r.name === 'license' && r.arg)) closeInfo(true);
+  if (!(r.name === 'komunitas' && r.arg2) && !(r.name === 'license' && r.arg)) closeInfo(true);
   const sc = AWAL[r.name] ? 'awal' : LEARN[r.name] ? 'learn' : SCREENS[r.name] || 'awal';
+  if (sc !== 'create' && sc !== 'shop') S.flow = '';
   const changed = showScreen(sc);
   if (changed) window.scrollTo(0, 0);
 
@@ -1679,7 +1681,7 @@ function polaSVG(W, H, tipe, col) {
 /* ---------- SATU fungsi untuk semua keluaran ----------
    opsi: { w, h (ukuran piksel keluaran), caption = true, watermark = true, transparan (menimpa gaya), tanpaBingkai = false, pos: {x, y} untuk <svg> bersarang } */
 function renderKomposisi(tokens, gaya, opsi = {}) {
-  const st = gayaLengkap(gaya), { w: W, h: H } = ukuranKanvas(st.rasio);
+  const st = gayaLengkap(gaya), { w: W, h: H } = opsi.rasioHW ? { w: 2400, h: Math.round(2400 * opsi.rasioHW) } : ukuranKanvas(st.rasio);   // rasioHW = tinggi/lebar (area cetak produk)
   const caption = opsi.caption !== false, wm = opsi.watermark !== false;
   const transp = opsi.transparan !== undefined ? opsi.transparan : st.latar.transparan;
   const ink = st.warnaAksara, bing = st.bingkai.aktif && !opsi.tanpaBingkai;
@@ -1746,13 +1748,6 @@ function paintPreview(node) {
 }
 addEventListener('resize', () => { if (cur.name === 'create') { const n = createView() === 'style' ? $('#stPreview') : createView() === 'result' ? $('#rsPreview') : null; if (n) fitFrame(n); } });
 
-const lstyle = color => "font-family:Obinobi;font-feature-settings:'liga' 1,'dlig' 1;font-variant-ligatures:common-ligatures discretionary-ligatures;letter-spacing:0;line-height:1;white-space:pre;text-align:center;color:" + color + ';margin:0;';
-/* satu baris aksara di dalam SVG (dipakai Create dan Shop) */
-function foLine(l, color) {
-  const pad = Math.round(l.F * .3), top = l.base - 1.1 * l.F;
-  return `<foreignObject x="${Math.round(l.x - pad)}" y="${Math.round(top)}" width="${Math.ceil(l.w + 2 * pad)}" height="${Math.ceil(1.5 * l.F)}">` +
-    `<div xmlns="http://www.w3.org/1999/xhtml" style="${lstyle(color)}font-size:${l.F.toFixed(2)}px;padding-top:${(.35 * l.F).toFixed(2)}px;">${esc(l.text)}</div></foreignObject>`;
-}
 /* ---------- layar 9: pilih gaya (empat tab) ---------- */
 const sigOf = () => JSON.stringify([S.create.tokens, S.create.style]);
 let stTab = 'tata', stRaf = 0;
@@ -1811,7 +1806,7 @@ $('#stPanel').addEventListener('input', e => {
   if (!stRaf) stRaf = requestAnimationFrame(() => { stRaf = 0; paintPreview($('#stPreview')); });   // batasi gambar ulang agar geseran halus
 });
 $('#backEdit').addEventListener('click', () => go('create'));
-$('#toResult').addEventListener('click', () => { if (S.flow === 'shop') { S.flow = ''; go('shop', 'personalisasi'); } else go('create', 'hasil'); });
+$('#toResult').addEventListener('click', () => { const f = S.flow; if (f === 'shop' || f === 'shopcat') { S.flow = ''; go('shop', f === 'shop' ? 'personalisasi' : ''); } else go('create', 'hasil'); });
 
 function loadLib(urls, test) {
   if (test()) return Promise.resolve();
@@ -1938,59 +1933,69 @@ const rp = n => 'Rp' + new Intl.NumberFormat('id-ID').format(n);
 const PROD = Object.fromEntries(D.PRODUCTS.map(p => [p.id, p]));
 const COL = Object.fromEntries(D.COLORS.map(c => [c.id, c]));
 const shopArg = () => (cur.name === 'shop' ? cur.arg : '');
-const SAMPLE_TOKS = () => parseLatin(D.SHOP_SAMPLE);
 const cleanToks = ts => {
   const out = []; ts.forEach(k => { if (k.t === ' ' && (!out.length || out[out.length - 1].t === ' ')) return; out.push({ ...k }); });
   while (out.length && out[out.length - 1].t === ' ') out.pop();
   return out;
 };
-const shopToks = () => (hasText() ? cleanToks(S.create.tokens) : SAMPLE_TOKS());
+const shopToks = () => cleanToks(S.create.tokens);
 const quote = ts => '"' + latinOf(ts) + '"';
 
-/* ---------- tata letak tulisan pada produk ----------
-   Dipecah per kata menjadi paling banyak 3 baris, memilih yang menghasilkan huruf terbesar; selalu muat di area. */
-const P_LS = 1.3, P_TOP = .927, P_BOT = .118;
-function layoutText(toks, area) {
-  const words = typedOf(toks).replace(/ +/g, ' ').trim().split(' ').filter(Boolean);
-  if (!words.length) return [];
-  const ww = words.map(adv100), sp = Math.max(0, adv100('n n') - 2 * adv100('n'));
-  const lineW = (a, b) => ww.slice(a, b).reduce((x, y) => x + y, 0) + sp * (b - a - 1);
-  const wrap = lim => { const r = []; let a = 0; for (let i = 1; i <= words.length; i++) if (i === words.length || lineW(a, i + 1) > lim) { r.push([a, i]); a = i; } return r; };
-  let best = null;
-  for (let k = 1; k <= Math.min(3, words.length); k++) {
-    let lo = Math.max(...ww), hi = lineW(0, words.length);
-    for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (wrap(m).length <= k) hi = m; else lo = m; }
-    const ls = wrap(hi), n = ls.length, maxw = Math.max(...ls.map(([a, b]) => lineW(a, b)));
-    const F = Math.min(area.w / maxw * 100, area.h / ((n - 1) * P_LS + P_TOP + P_BOT)) * .92;
-    if (!best || F > best.F * 1.04) best = { F, ls, n };
-  }
-  const { F, ls, n } = best, H = (n - 1) * P_LS * F + (P_TOP + P_BOT) * F;
-  const cx = area.x + area.w / 2, b0 = area.y + area.h / 2 - H / 2 + P_TOP * F;
-  return ls.map(([a, b], i) => { const w = lineW(a, b) * F / 100; return { text: words.slice(a, b).join(' '), F, w, x: cx - w / 2, base: b0 + i * P_LS * F }; });
+/* ---------- batas tulisan per produk ---------- */
+function sukuCount(toks, tata) {                                       // jumlah sel tata letak (suku kata; konsonan mati sel sendiri di Vertikal), tanpa spasi
+  let n = 0, cur = []; const flush = () => { if (cur.length) { n += syllabify(cur, tata === 'vertikal').length; cur = []; } };
+  toks.forEach(k => { if (k.t === ' ') flush(); else cur.push(k); }); flush();
+  return n;
+}
+function batasInfo(pid, toks) {
+  const b = PROD[pid].batas, now = b.jenis === 'suku' ? sukuCount(toks, gayaLengkap(S.create.style).tataLetak) : lenOf(toks);
+  return { over: now > b.n, now, max: b.n, unit: b.jenis === 'suku' ? 'suku kata' : 'karakter' };
+}
+const WHY_LONG = 'Tulisan terlalu panjang untuk produk ini. Coba kaos atau art print.';
+
+/* ---------- warna aksara terbaca (kontras WCAG ≥ 3:1 terhadap warna dasar) ---------- */
+const kontras = (a, b) => { const l1 = luminans(a), l2 = luminans(b); return (Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05); };
+function warnaTerbaca(fg, base) {
+  if (kontras(fg, base) >= 3) return fg;
+  return [CREAM, '#251A1F'].sort((x, y) => kontras(y, base) - kontras(x, base))[0];
+}
+function gayaProduk(pid, colId, gaya) {
+  const P = PROD[pid], base = P.base || COL[colId].base, g = cloneStyle(gayaLengkap(gaya || S.create.style)); let note = false;
+  const ink = warnaTerbaca(g.warnaAksara, base); if (ink !== g.warnaAksara) { g.warnaAksara = ink; note = true; }
+  if (g.bingkai.aktif) { const b = warnaTerbaca(g.bingkai.warna, base); if (b !== g.bingkai.warna) { g.bingkai.warna = b; note = true; } }
+  return { g, note, base };
 }
 
-/* ---------- ilustrasi produk (SVG buatan sendiri, kanvas 600 × 600) ---------- */
+/* ---------- ilustrasi produk (SVG buatan sendiri, kanvas 600 × 600); tulisan = renderKomposisi bersarang ---------- */
 const OUT = 'stroke="rgba(88,46,66,.38)" stroke-width="5" stroke-linejoin="round"';
+let pvSeq = 0;
 function productSVG(pid, colId, toks, o = {}) {
-  const P = PROD[pid], C = COL[colId], f = C.base;
+  const P = PROD[pid], { g, base: f } = gayaProduk(pid, colId, o.gaya);
   let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(P.name)}">`;
+  const clipId = 'pvc' + (++pvSeq);
   if (pid === 'kaos') {
     s += `<path d="M215 70 L120 105 L40 215 L105 258 L150 215 L150 520 L450 520 L450 215 L495 258 L560 215 L480 105 L385 70 Q300 125 215 70 Z" fill="${f}" ${OUT}/>` +
       `<path d="M215 70 Q300 125 385 70" fill="none" stroke="rgba(88,46,66,.3)" stroke-width="9" stroke-linecap="round"/>`;
   } else if (pid === 'print') {
-    s += `<rect x="100" y="50" width="400" height="500" rx="10" fill="#4a2f3a"/><rect x="128" y="78" width="344" height="444" fill="${f}" stroke="rgba(0,0,0,.28)" stroke-width="4"/>`;
-  } else if (pid === 'badge') {
-    s += `<ellipse cx="300" cy="300" rx="262" ry="200" fill="${f}" ${OUT}/><ellipse cx="300" cy="300" rx="238" ry="178" fill="none" stroke="rgba(88,46,66,.25)" stroke-width="4"/>`;
-  } else if (pid === 'stiker') {
-    s += `<path d="M110 80 H490 Q520 80 520 110 V390 L390 520 H110 Q80 520 80 490 V110 Q80 80 110 80 Z" fill="${f}" ${OUT}/>` +
-      `<path d="M520 390 L390 520 L390 424 Q390 390 424 390 Z" fill="${C.fold}" ${OUT}/>`;
+    s += `<rect x="118" y="45" width="364" height="510" rx="6" fill="#4a2f3a"/><rect x="132" y="59" width="336" height="482" fill="${f}" stroke="rgba(0,0,0,.28)" stroke-width="3"/>`;
+  } else if (pid === 'postcard') {
+    s += `<rect x="58" y="142" width="500" height="340" rx="10" fill="rgba(88,46,66,.18)"/><rect x="50" y="130" width="500" height="340" rx="10" fill="${f}" ${OUT}/>` +
+      `<rect x="64" y="144" width="472" height="312" rx="4" fill="none" stroke="rgba(88,46,66,.18)" stroke-width="3" stroke-dasharray="10 8"/>`;
+  } else if (pid === 'pin') {
+    s += `<circle cx="318" cy="318" r="216" fill="#8c8187"/><circle cx="478" cy="480" r="46" fill="none" stroke="#8c8187" stroke-width="14"/>` +
+      `<circle cx="300" cy="300" r="216" fill="${f}" ${OUT}/><circle cx="300" cy="300" r="198" fill="none" stroke="rgba(88,46,66,.22)" stroke-width="4"/>`;
   } else {
     s += `<ellipse cx="300" cy="118" rx="64" ry="86" fill="none" stroke="#4a2f3a" stroke-width="12"/>` +
       `<rect x="150" y="196" width="300" height="340" rx="56" fill="${f}" ${OUT}/><circle cx="300" cy="250" r="22" fill="#f4eef0" stroke="rgba(88,46,66,.38)" stroke-width="5"/>`;
   }
-  layoutText(toks, P.area).forEach(l => { s += foLine(l, C.ink); });
+  if (toks && toks.length) {
+    const A = P.area, svg = renderKomposisi(toks, g, { w: A.w, h: A.h, pos: { x: A.x, y: A.y }, transparan: true, caption: false, watermark: false, tanpaBingkai: !!P.bulat, rasioHW: P.rasioArea[1] / P.rasioArea[0] });
+    s += P.bulat ? `<clipPath id="${clipId}"><circle cx="300" cy="300" r="190"/></clipPath><g clip-path="url(#${clipId})">${svg}</g>` : svg;
+  }
+  if (pid === 'pin') s += `<path d="M150 190 Q190 110 290 92" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="14" stroke-linecap="round"/>`;
   return s + '</svg>';
 }
+const fontRedraw = fn => { if (!otFont) ensureFont().then(() => fn()).catch(() => {}); };
 
 /* ---------- layar 11: katalog ---------- */
 function cartCount() { return S.shop.cart.reduce((n, i) => n + i.qty, 0); }
@@ -2000,52 +2005,67 @@ function paintChip() {
   c.textContent = `Pesananmu (${n}) →`;
 }
 function renderCatalog() {
-  const toks = shopToks(), grid = $('#pgrid'); grid.innerHTML = '';
-  $('#catNote').hidden = hasText();
+  const has = hasText(), toks = shopToks(), grid = $('#pgrid'); grid.innerHTML = '';
   D.PRODUCTS.forEach(p => {
+    const b = has ? batasInfo(p.id, toks) : null;
     grid.append(el('article', { class: 'pcard' },
-      el('div', { class: 'pthumb', html: productSVG(p.id, 'putih', toks) }),
+      el('div', { class: 'pthumb', html: productSVG(p.id, 'putih', has ? toks : []) }),
       el('b', { class: 'pn' }, p.name),
       el('span', { class: 'pp' }, rp(p.price)),
-      el('small', {}, 'tulisan sesuai pilihanmu'),
-      el('button', { class: 'btn small yellow', type: 'button', 'data-sh': 'pick', 'data-v': p.id }, 'Pasang tulisanku'),
-      el('small', { class: 'stk' }, 'stok contoh')));
+      el('small', {}, has ? `Batas ${p.batas.n} ${p.batas.jenis === 'suku' ? 'suku kata' : 'karakter'}` : 'Tulis dulu untuk melihat hasilnya'),
+      has ? el('button', { class: 'btn small yellow', type: 'button', 'data-sh': 'pick', 'data-v': p.id, disabled: b.over }, 'Pasang tulisanku')
+          : el('button', { class: 'btn small yellow', type: 'button', 'data-sh': 'write0' }, 'Tulis dulu →'),
+      b && b.over ? el('small', { class: 'why', role: 'alert' }, WHY_LONG) : null,
+      el('small', { class: 'stk' }, 'contoh rekaan')));
   });
-  paintChip();
+  paintChip(); fontRedraw(renderShop);
 }
 
 /* ---------- layar 12: personalisasi ---------- */
 const unitLabel = () => { const p = PROD[S.shop.product]; return p.fixed || S.shop.size; };
 function renderCust() {
-  const H = S.shop, p = PROD[H.product], toks = shopToks(), has = hasText();
+  const H = S.shop, p = PROD[H.product], toks = shopToks(), has = hasText(), kaos = H.product === 'kaos';
+  const b = has ? batasInfo(H.product, toks) : { over: false }, gp = gayaProduk(H.product, H.color);
   $('#cuPreview').innerHTML = productSVG(H.product, H.color, toks);
-  $('#cuCap').textContent = has ? `Pratinjau · tulisan ${quote(toks)} ${p.where}` : `Pratinjau · tulisan contoh ${quote(toks)} ${p.where}`;
+  $('#cuCap').textContent = has ? `Pratinjau · tulisan ${quote(toks)} ${p.where}` : 'Belum ada tulisan. Tulis dulu agar muncul di produk.';
+  $('#cuNote').hidden = !(has && gp.note);
   const chips = $('#cuChips'); chips.innerHTML = '';
   D.PRODUCTS.forEach(x => chips.append(el('button', { class: 'chip', type: 'button', 'data-sh': 'prod', 'data-v': x.id, 'aria-pressed': x.id === H.product ? 'true' : 'false' }, x.chip)));
   const tc = $('#cuText'); tc.innerHTML = '';
   if (has) { const lg = lenOf(toks) > 22;                              // tulisan panjang (pantun): hanya Latin, maksimal 3 baris
-    tc.append(...(lg ? [] : [aks(typedOf(toks))]), el('span', { class: 'lat' + (lg ? ' clamp' : '') }, latinOf(toks))); }
-  else tc.append(el('span', { class: 'lat phold' }, 'Belum ada tulisan. Tulis dulu.'));
-  tc.append(el('button', { class: 'btn small' + (has ? '' : ' yellow'), type: 'button', 'data-sh': 'change' }, has ? 'Ganti' : 'Tulis'));
+    tc.append(...(lg ? [] : [aks(typedOf(toks))]), el('span', { class: 'lat' + (lg ? ' clamp' : '') }, latinOf(toks)),
+      el('button', { class: 'btn small', type: 'button', 'data-sh': 'change' }, 'Ganti'),
+      el('button', { class: 'btn small', type: 'button', 'data-sh': 'restyle' }, 'Ubah gaya')); }
+  else tc.append(el('span', { class: 'lat phold' }, 'Belum ada tulisan.'), el('button', { class: 'btn small yellow', type: 'button', 'data-sh': 'write' }, 'Tulis dulu →'));
   const sz = $('#cuSizes'); sz.innerHTML = '';
   if (p.sizes) p.sizes.forEach(z => sz.append(el('button', { class: 'chip', type: 'button', 'data-sh': 'size', 'data-v': z, 'aria-pressed': z === H.size ? 'true' : 'false' }, z)));
   else sz.append(el('span', { class: 'chip flat' }, 'Ukuran tetap: ' + p.fixed));
   const cl = $('#cuColors'); cl.innerHTML = '';
-  D.COLORS.forEach(c => cl.append(el('button', { class: 'sw', type: 'button', 'data-sh': 'col', 'data-v': c.id, style: `--c:${c.base}`, 'aria-label': c.label, 'aria-pressed': c.id === H.color ? 'true' : 'false' })));
+  $('#cuColLbl').hidden = !kaos; cl.hidden = !kaos;
+  if (kaos) D.COLORS.forEach(c => cl.append(el('button', { class: 'sw', type: 'button', 'data-sh': 'col', 'data-v': c.id, style: `--c:${c.base}`, 'aria-label': c.label, 'aria-pressed': c.id === H.color ? 'true' : 'false' })));
   $('#cuColLbl').textContent = 'Warna dasar · ' + COL[H.color].label;
   $('#cuQty').textContent = H.qty; $('#cuPrice').textContent = rp(p.price * H.qty);
-  $('#cuAdd').disabled = !has;
+  $('#cuWhy').hidden = !b.over; $('#cuWhy').textContent = WHY_LONG;
+  $('#cuAdd').disabled = !has || b.over;
+  fontRedraw(renderShop);
+}
+const newItem = (pid, toks, size, color, qty) => ({ product: pid, toks, size, color, qty, gaya: cloneStyle(gayaLengkap(S.create.style)) });
+function pushItem(it) {                                                // gabung baris yang sama; kembalikan true bila dibatasi D.QTY_MAX
+  const H = S.shop, sig = [it.product, typedOf(it.toks), it.size, it.color, JSON.stringify(it.gaya)].join('|'), hit = H.cart.find(i => i.sig === sig);
+  if (hit) { const n = hit.qty + it.qty; hit.qty = Math.min(D.QTY_MAX, n); return n > D.QTY_MAX; }
+  H.cart.push({ ...it, id: ++H.seq, sig }); return false;
 }
 function addToCart() {
-  const H = S.shop, p = PROD[H.product]; if (!hasText()) return;
-  const toks = cleanToks(S.create.tokens), size = p.sizes ? H.size : p.fixed, sig = [H.product, typedOf(toks), size, H.color].join('|');
-  const hit = H.cart.find(i => i.sig === sig);
-  let capped = false;
-  if (hit) { const n = hit.qty + H.qty; capped = n > D.QTY_MAX; hit.qty = Math.min(D.QTY_MAX, n); }
-  else H.cart.push({ id: ++H.seq, sig, product: H.product, toks, size, color: H.color, qty: H.qty });
+  const H = S.shop, p = PROD[H.product]; if (!hasText() || batasInfo(H.product, cleanToks(S.create.tokens)).over) return;
+  const capped = pushItem(newItem(H.product, cleanToks(S.create.tokens), p.sizes ? H.size : p.fixed, p.sizes ? H.color : 'putih', H.qty));
   H.qty = 1;
   toast(capped ? `Jumlah dibatasi ${D.QTY_MAX} per baris` : 'Ditambahkan ke pesanan', false);
   go('shop', 'pesanan');
+}
+function quickAdd(pid) {
+  const p = PROD[pid], toks = cleanToks(S.create.tokens); if (!hasText() || batasInfo(pid, toks).over) return;
+  pushItem(newItem(pid, toks, p.sizes ? 'M' : p.fixed, 'putih', 1));
+  toast(p.name + ' ditambahkan', false); renderCart();
 }
 
 /* ---------- layar 13: pesanan ---------- */
@@ -2054,7 +2074,7 @@ function defaultName() {
   const ts = cleanToks(S.create.tokens), i = ts.findIndex(k => k.t === ' '), w = latinOf(i < 0 ? ts : ts.slice(0, i));
   return /^\p{L}/u.test(w) ? cap(w) : '';
 }
-function detailOf(i) { const p = PROD[i.product]; return `tulisan ${quote(i.toks)} · ` + (p.sizes ? i.size + ' · ' : '') + COL[i.color].label.toLowerCase(); }
+function detailOf(i) { const p = PROD[i.product]; return `tulisan ${quote(i.toks)} · ` + (p.sizes ? i.size + ' · ' + COL[i.color].label.toLowerCase() : p.fixed); }
 function paintOrderBtn() { $('#btnOrder').disabled = !S.shop.cart.length || !S.shop.name.trim(); }
 function renderCart() {
   const H = S.shop, box = $('#cartCard'); box.innerHTML = '';
@@ -2068,7 +2088,7 @@ function renderCart() {
     H.cart.forEach(i => {
       const p = PROD[i.product];
       box.append(el('div', { class: 'crow' },
-        el('div', { class: 'cthumb', html: productSVG(i.product, i.color, i.toks) }),
+        el('div', { class: 'cthumb', html: productSVG(i.product, i.color, i.toks, { gaya: i.gaya }) }),
         el('div', { class: 'cname' }, el('b', {}, p.name), el('small', {}, detailOf(i))),
         el('div', { class: 'c-q' },
           el('div', { class: 'stepper sm' }, el('button', { type: 'button', 'data-sh': 'row-', 'data-v': i.id, 'data-nodelay': '', 'aria-label': 'Kurangi jumlah' }, '−'), el('output', {}, i.qty), el('button', { type: 'button', 'data-sh': 'row+', 'data-v': i.id, 'data-nodelay': '', 'aria-label': 'Tambah jumlah' }, '+')),
@@ -2079,7 +2099,19 @@ function renderCart() {
     box.append(el('div', { class: 'ctot' }, el('div', {}, el('span', {}, 'Subtotal'), el('span', {}, rp(t))), el('div', { class: 'grand' }, el('b', {}, 'Total'), el('b', {}, rp(t)))));
     fillIcons(box);
   }
-  paintOrderBtn();
+  renderSugg();
+  paintOrderBtn(); fontRedraw(renderShop);
+}
+function renderSugg() {                                                // "Mungkin kamu suka": produk yang belum ada di keranjang
+  const box = $('#cartSugg'), H = S.shop; box.innerHTML = '';
+  const list = D.PRODUCTS.filter(p => !H.cart.some(i => i.product === p.id));
+  box.hidden = !hasText() || !H.cart.length || !list.length; if (box.hidden) return;
+  const toks = cleanToks(S.create.tokens);
+  box.append(el('p', { class: 'eyebrow' }, 'Mungkin kamu suka'),
+    el('div', { class: 'sgrow' }, list.map(p => { const over = batasInfo(p.id, toks).over;
+      return el('div', { class: 'sgcard' }, el('div', { class: 'sgth', html: productSVG(p.id, 'putih', toks) }),
+        el('div', { class: 'sgtx' }, el('b', {}, p.chip), el('small', {}, rp(p.price)), over ? el('small', { class: 'why' }, 'Tulisan terlalu panjang') : null),
+        el('button', { class: 'btn small yellow', type: 'button', 'data-sh': 'quick', 'data-v': p.id, disabled: over }, 'Tambah')); })));
 }
 function makeOrder() {
   const H = S.shop; if (!H.cart.length || !H.name.trim()) return;
@@ -2127,13 +2159,17 @@ $('#payName').addEventListener('input', e => { S.shop.name = e.target.value; S.s
 function shopAct(t) {
   const H = S.shop, v = t.dataset.v, row = () => H.cart.find(i => i.id === +v);
   switch (t.dataset.sh) {
-    case 'pick': H.product = v; H.qty = 1; return go('shop', 'personalisasi');
+    case 'pick': H.product = v; H.qty = 1; if (v !== 'kaos') H.color = 'putih'; return go('shop', 'personalisasi');
     case 'prod': H.product = v; return renderCust();
     case 'size': H.size = v; return renderCust();
     case 'col': H.color = v; return renderCust();
     case 'qty+': H.qty = Math.min(D.QTY_MAX, H.qty + 1); return renderCust();
     case 'qty-': H.qty = Math.max(1, H.qty - 1); return renderCust();
     case 'change': return openKbSheet();
+    case 'write': S.flow = 'shop'; return go('create');
+    case 'write0': S.flow = 'shopcat'; return go('create');
+    case 'restyle': S.flow = 'shop'; return go('create', 'gaya');
+    case 'quick': return quickAdd(v);
     case 'add': return addToCart();
     case 'tocart': return go('shop', 'pesanan');
     case 'tocat': return go('shop');
@@ -2182,13 +2218,17 @@ function closeInfo(silent) {
 }
 function infoClose() {
   if (infoPushed) { infoPushed = false; history.back(); }
-  else location.replace(cur.name === 'license' ? '#/license' : '#/komunitas/galeri');
+  else location.replace(cur.name === 'license' ? '#/license' : cur.arg === 'gabung' ? '#/komunitas/gabung' : '#/komunitas/galeri');
 }
 $('#infoScrim').addEventListener('click', infoClose);
 $('#infoClose').addEventListener('click', infoClose);
 ['wheel', 'touchmove'].forEach(ev => $('#infoScrim').addEventListener(ev, e => e.preventDefault(), { passive: false }));
 function openInfoFromRoute() {
-  if (cur.name === 'komunitas' && cur.arg === 'galeri' && cur.arg2) {
+  if (cur.name === 'komunitas' && cur.arg === 'gabung' && cur.arg2) {
+    const w = D.WORKSHOPS.find(x => x.id === cur.arg2);
+    if (!w) { location.replace('#/komunitas/gabung'); return; }
+    renderInfoWorkshop(w);
+  } else if (cur.name === 'komunitas' && cur.arg === 'galeri' && cur.arg2) {
     const it = galItems().find(i => i.id === cur.arg2);
     if (!it) { location.replace('#/komunitas/galeri'); return; }
     renderInfoGallery(it);
@@ -2206,8 +2246,8 @@ function fitInfo() { $$('#infoBody .bigfit').forEach(b => fitAks(b, 150)); }
 
 /* ---------- layar 15: galeri ---------- */
 function galItems() {
-  const mine = S.create.gallery.map(g => ({ id: g.id, typed: typedOf(g.tokens), lat: g.text, by: 'Kamu', likes: 0, mine: true, tokens: g.tokens })).reverse();
-  return [...mine, ...D.GALLERY.map(g => ({ id: g.id, typed: g.w, lat: g.w, by: g.by, likes: g.likes, mine: false }))];
+  const mine = S.create.gallery.map(g => ({ id: g.id, lat: g.text, by: 'Kamu', likes: 0, mine: true, tokens: g.tokens, gaya: g.style })).reverse();
+  return [...mine, ...D.GALLERY.map(g => { const tokens = parseLatin(g.teks); return { id: g.id, lat: latinOf(tokens), by: g.by, likes: g.likes, mine: false, tokens, gaya: g.gaya }; })];
 }
 const likesOf = it => it.likes + (S.comm.liked[it.id] ? 1 : 0);
 function galSorted() {
@@ -2220,14 +2260,22 @@ function heartBtn(it) {
   return el('button', { class: 'heart', type: 'button', 'data-cm': 'like', 'data-v': it.id, 'aria-pressed': on ? 'true' : 'false', 'aria-label': (on ? 'Batal suka ' : 'Suka ') + it.lat },
     el('span', { class: 'ico', 'data-icon': 'heart' }), el('span', { class: 'n' }, likesOf(it)));
 }
+const GAL_SVG = new Map();                                              // cache thumbnail (kunci = karya + tulisan + gaya)
+function galSVG(it) {
+  const k = it.id + '|' + typedOf(it.tokens) + '|' + JSON.stringify(it.gaya);
+  if (!otFont) return renderKomposisi(it.tokens, it.gaya, { caption: false, watermark: false });
+  if (!GAL_SVG.has(k)) GAL_SVG.set(k, renderKomposisi(it.tokens, it.gaya, { caption: false, watermark: false }));
+  return GAL_SVG.get(k);
+}
 function makeCard(it) {
   return el('article', { class: 'gcard', 'data-id': it.id },
     el('button', { class: 'gmain', type: 'button', 'data-cm': 'gopen', 'data-v': it.id },
-      el('span', { class: 'gfit', 'data-t': it.typed }, aks(it.typed)),
+      el('span', { class: 'gthumb', html: galSVG(it) }),
       el('b', { class: 'glat' }, it.lat), el('small', { class: 'gby' }, 'oleh ' + it.by)),
     heartBtn(it), it.mine ? el('span', { class: 'gbadge' }, 'Karyamu') : null);
 }
 function renderGallery(flip) {
+  fontRedraw(() => { if (cur.name === 'komunitas' && cur.arg === 'galeri') { $('#ggrid').innerHTML = ''; renderGallery(false); } });
   const grid = $('#ggrid'), items = galSorted(), nodes = new Map([...grid.children].map(c => [c.dataset.id, c]));
   const first = new Map([...nodes].map(([id, n]) => [id, n.getBoundingClientRect()]));
   nodes.forEach((n, id) => { if (!items.some(i => i.id === id)) { n.remove(); nodes.delete(id); } });
@@ -2253,7 +2301,7 @@ function renderGallery(flip) {
 function renderInfoGallery(it) {
   const on = !!S.comm.liked[it.id];
   showInfo('Karya pengunjung', [el('div', { class: 'idetail' },
-    el('div', { class: 'ibig' }, el('span', { class: 'bigfit', 'data-t': it.typed }, aks(it.typed))),
+    el('div', { class: 'ibig', html: galSVG(it) }),
     el('div', { class: 'iright' },
       el('h3', {}, it.lat),
       el('p', { class: 'muted' }, 'oleh ' + it.by + (it.mine ? ' · Karyamu' : ' · contoh rekaan')),
@@ -2268,7 +2316,7 @@ function galleryAdd() {
 function tryWord(id) {
   const it = galItems().find(i => i.id === id); if (!it) return;
   const had = hasText(), C = S.create;
-  C.tokens = it.mine ? it.tokens.map(k => ({ ...k })) : parseLatin(it.typed); C.caret = null;
+  C.tokens = it.tokens.map(k => ({ ...k })); C.caret = null; C.style = cloneStyle(gayaLengkap(it.gaya)); C.savedKey = '';
   C.cap = 0; C.num = false;
   if (had) toast(`Tulisan di Create diganti dengan "${it.lat}".`, false);
   go('create');
@@ -2281,20 +2329,40 @@ function renderWorkshops() {
     const on = !!S.comm.reg[w.id];
     box.append(el('div', { class: 'wsc' },
       el('small', {}, w.date), el('b', {}, w.title), el('small', { class: 'mut' }, `${w.place} · contoh rekaan`),
+      el('span', { class: 'wprice' }, rp(w.price)),
       el('button', { class: 'btn small' + (on ? ' yellow' : ''), type: 'button', 'data-cm': 'reg', 'data-v': w.id, 'aria-pressed': on ? 'true' : 'false' }, on ? 'Terdaftar ✓' : 'Daftar')));
   });
+}
+function renderInfoWorkshop(w) {
+  const on = !!S.comm.reg[w.id], C = S.comm;
+  const head = [el('h3', {}, w.title), el('p', { class: 'muted' }, `${w.date} · ${w.place} · ${rp(w.price)} (contoh rekaan)`)];
+  if (on) {
+    showInfo('Daftar workshop', [el('div', { class: 'iterms' }, ...head,
+      el('div', { class: 'thanks' }, el('b', {}, 'Terdaftar (contoh rekaan)'), el('p', {}, 'Tidak ada data yang disimpan atau dikirim.')),
+      el('div', { class: 'row2' }, el('button', { class: 'btn', type: 'button', 'data-cm': 'wscancel', 'data-v': w.id }, 'Batalkan pendaftaran'),
+        el('button', { class: 'btn yellow', type: 'button', 'data-cm': 'infoclose' }, 'Selesai')))]);
+    return;
+  }
+  const inp = el('input', { class: 'txt', id: 'wName', type: 'text', maxlength: 24, autocomplete: 'off', spellcheck: 'false', 'data-st': 'comm.wsName', value: C.wsName });
+  showInfo('Daftar workshop', [el('div', { class: 'iterms' }, ...head,
+    el('label', { class: 'fld', for: 'wName' }, 'Nama panggilan'), inp,
+    C.wsErr ? el('p', { class: 'ferr', role: 'alert' }, C.wsErr) : document.createDocumentFragment(),
+    el('p', { class: 'fine note' }, 'Simulasi. Tidak ada data yang disimpan atau dikirim.'),
+    el('button', { class: 'btn yellow big', type: 'button', 'data-cm': 'wsreg', 'data-v': w.id }, 'Daftar'))]);
+  inp.value = C.wsName;
 }
 const ferr = (j, k) => (j.err[k] ? el('p', { class: 'ferr', role: 'alert' }, j.err[k]) : document.createDocumentFragment());
 function renderJoin() {
   const col = $('#joinCol'), j = S.comm.join; col.innerHTML = '';
   if (j.done) {
-    col.append(el('h2', {}, 'Saya berminat'),
-      el('div', { class: 'thanks' }, el('b', {}, `Terima kasih, ${j.done.name}!`),
+    col.append(el('h2', { id: 'gp4t' }, 'Terima kasih!'),
+      el('div', { class: 'thanks' }, el('b', {}, `Selamat bergabung, ${j.done.name}!`),
         el('p', {}, 'Minatmu tercatat (simulasi, data tidak disimpan atau dikirim).'),
-        el('button', { class: 'btn yellow', type: 'button', 'data-go': 'galeri' }, 'Lihat galeri karya')));
+        el('div', { class: 'row2' }, el('button', { class: 'btn yellow', type: 'button', 'data-go': 'galeri' }, 'Lihat galeri karya'),
+          el('button', { class: 'btn', type: 'button', 'data-go': 'discover' }, 'Kembali ke Beranda'))));
     return;
   }
-  col.append(el('h2', {}, 'Saya berminat'), el('p', { class: 'fine' }, 'Dapat kabar workshop dan karya baru.'),
+  col.append(el('h2', { id: 'gp4t' }, 'Saya berminat'), el('p', { class: 'fine' }, 'Gabung gratis. Dapat kabar workshop dan karya baru.'),
     el('label', { class: 'fld', for: 'jName' }, 'Nama panggilan'),
     el('input', { class: 'txt', id: 'jName', type: 'text', maxlength: 24, autocomplete: 'off', spellcheck: 'false', 'data-st': 'comm.join.name', value: j.name }),
     ferr(j, 'name'),
@@ -2304,7 +2372,7 @@ function renderJoin() {
     el('p', { class: 'fld' }, 'Minatku'),
     el('div', { class: 'chips' }, D.MINAT.map(m => el('button', { class: 'chip', type: 'button', 'data-cm': 'minat', 'data-v': m.id, 'aria-pressed': j.minat.includes(m.id) ? 'true' : 'false' }, m.label))),
     ferr(j, 'minat'),
-    el('button', { class: 'btn yellow big', type: 'button', 'data-cm': 'joinsend' }, 'Kirim minatku'));
+    el('button', { class: 'btn yellow big', type: 'button', 'data-cm': 'joinsend' }, 'Gabung gratis'));
   col.querySelectorAll('input').forEach(i => { i.value = stGet(i.dataset.st); });
 }
 function sendJoin() {
@@ -2313,7 +2381,7 @@ function sendJoin() {
   if (!EMAIL_RE.test(j.email.trim())) j.err.email = 'Format e-mail belum benar, contoh: nama@contoh.id';
   if (!j.minat.length) j.err.minat = 'Pilih minimal satu minat.';
   if (Object.keys(j.err).length) { renderJoin(); const f = j.err.name ? $('#jName') : j.err.email ? $('#jMail') : null; if (f) f.focus(); return; }
-  j.done = { name: j.name.trim() }; j.email = ''; renderJoin();
+  j.done = { name: j.name.trim() }; j.email = ''; renderJoin(); keepPanel('#gp4');
   toast('Terkirim (simulasi). Tidak ada data yang disimpan.', false);
 }
 async function shareLink() {
@@ -2323,25 +2391,89 @@ async function shareLink() {
   try { await navigator.clipboard.writeText(url); toast('Tautan prototipe disalin', false); }
   catch (_) { toast('Tautan prototipe: ' + url, false); }
 }
+/* foto dari images/ (ekstensi toleran); bila tidak ada tampil bingkai placeholder berlabel */
+function fotoBox(base, label, cls = '') {
+  const box = el('div', { class: 'foto ' + cls }, el('span', { class: 'ph' }, label));
+  const exts = D.IMAGES.ext || ['.jpg'], img = new Image(); img.alt = ''; img.decoding = 'async';
+  let i = 0, cu = '';
+  const next = () => { if (MOTIF_EXT[base] !== undefined) cu = MOTIF_EXT[base]; else if (i < exts.length) cu = exts[i++]; else return; img.src = base + cu; };
+  img.onload = () => { MOTIF_EXT[base] = cu; box.classList.add('ada'); box.append(img); };
+  img.onerror = () => { delete MOTIF_EXT[base]; next(); };
+  next();
+  return box;
+}
+let gbKey = '';
+function buildGbBg() {                                                // aksara berserakan tone-on-tone: jarang, besar, tanpa zona kosong
+  const vw = innerWidth, vh = innerHeight, key = vw + 'x' + vh; if (key === gbKey) return; gbKey = key;
+  typedBg($('#gbBg'), { vw, vh, seed: 20270109, base: Math.max(86, vw / 9), tight: 1.45, zones: [] });
+}
+function keepPanel(sel) { const n = $(sel); if (n) requestAnimationFrame(() => n.scrollIntoView({ block: 'start' })); }
 function renderCommunity() {
   const gab = cur.arg === 'gabung';
   $('#cm-galeri').hidden = gab; $('#cm-gabung').hidden = !gab;
   if (!gab) { renderGallery(false); return; }
   $('#btnIg').href = D.INSTAGRAM;
+  buildGbBg();
+  const ph = $('#gbPhoto'); if (!ph.firstChild) ph.append(fotoBox('images/komunitas-kegiatan', 'Foto kegiatan komunitas menyusul', 'wide'));
   renderWorkshops(); renderJoin(); renderQR($('#cmQr'), location.href.split('#')[0]);
+}
+
+/* ---------- ornamen tepi: parang (pita diagonal berbentuk S) atau tumpal (deret segitiga); nada rendah ---------- */
+let ornSeq = 0;
+function ornamen(kind) {
+  const id = 'orn' + (++ornSeq), n = el('div', { class: 'orn orn-' + kind, 'aria-hidden': 'true' });
+  n.innerHTML = kind === 'tumpal'
+    ? `<svg width="100%" height="100%"><defs><pattern id="${id}" width="48" height="28" patternUnits="userSpaceOnUse"><path d="M0 28 L24 2 L48 28 Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M12 28 L24 12 L36 28 Z" fill="currentColor" opacity=".55"/></pattern></defs><rect width="100%" height="100%" fill="url(#${id})"/></svg>`
+    : `<svg width="100%" height="100%"><defs><pattern id="${id}" width="72" height="72" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)"><path d="M-6 54 C14 54 22 40 22 28 C22 14 34 6 50 6 C62 6 72 -4 78 -14" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><path d="M-6 90 C14 90 22 76 22 64 C22 50 34 42 50 42 C62 42 72 32 78 22" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><circle cx="52" cy="58" r="4" fill="currentColor"/></pattern></defs><rect width="100%" height="100%" fill="url(#${id})"/></svg>`;
+  return n;
+}
+function addOrnamen() {
+  $('#s-license').append(ornamen('parang'));
+  $('#s-collab').append(ornamen('parang'));
 }
 
 /* ---------- layar 17: collaborate ---------- */
 const NEEDS = [...D.SERVICES.map(s => ({ id: s.id, title: s.title })), D.NEED_LICENSE];
 function paintSvc() { $$('#svcList .svc').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.collab.need ? 'true' : 'false')); }
+/* tiga contoh hasil: foto dari images/ bila ada (kolab-kemasan, kolab-merchandise, kolab-kartu-nama); bila tidak, mockup SVG buatan sendiri dari renderKomposisi */
+function mockSVG(kind) {
+  const g = (tata, warna) => ({ tataLetak: tata, ukuran: 1, bingkai: { aktif: false }, warnaAksara: warna, latar: { transparan: true }, rasio: '1:1' });
+  const T = t => parseLatin(t), put = (t, tata, warna, x, y, w, h) => renderKomposisi(T(t), g(tata, warna), { w, h, pos: { x, y }, transparan: true, caption: false, watermark: false, rasioHW: h / w });
+  let s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" role="img">';
+  if (kind === 'kemasan') {
+    s += '<rect width="400" height="400" fill="#f3e9ec"/><path d="M110 60 L120 52 L130 60 L140 52 L150 60 L160 52 L170 60 L180 52 L190 60 L200 52 L210 60 L220 52 L230 60 L240 52 L250 60 L260 52 L270 60 L280 52 L290 60 L290 340 Q290 356 274 356 L126 356 Q110 356 110 340 Z" fill="#5B0F3A" stroke="rgba(0,0,0,.25)" stroke-width="3"/>' +
+      '<rect x="128" y="130" width="144" height="150" rx="10" fill="#c4295d"/>' + put('kopi', 'horizontal', '#FEF9D0', 134, 138, 132, 134) +
+      '<rect x="128" y="296" width="144" height="8" rx="4" fill="#FEF9D0" opacity=".6"/><rect x="150" y="312" width="100" height="6" rx="3" fill="#FEF9D0" opacity=".35"/>';
+  } else if (kind === 'merch') {
+    s += '<rect width="400" height="400" fill="#f3e9ec"/><path d="M140 150 C140 40 260 40 260 150" fill="none" stroke="#c9b48e" stroke-width="14" stroke-linecap="round"/>' +
+      '<path d="M96 130 L304 130 L318 360 L82 360 Z" fill="#e9dcc3" stroke="rgba(0,0,0,.25)" stroke-width="3" stroke-linejoin="round"/>' + put('bersama', 'horizontal', '#c4295d', 120, 190, 160, 120);
+  } else {
+    s += '<rect width="400" height="400" fill="#f3e9ec"/><rect x="62" y="108" width="276" height="170" rx="10" fill="rgba(0,0,0,.14)" transform="translate(8 10)"/>' +
+      '<rect x="62" y="108" width="276" height="170" rx="10" fill="#fff" stroke="rgba(0,0,0,.2)" stroke-width="2"/><rect x="62" y="108" width="14" height="170" rx="4" fill="#c4295d"/>' +
+      put('nama', 'horizontal', '#c4295d', 96, 126, 130, 90) + '<rect x="96" y="232" width="130" height="7" rx="3" fill="#251a1f" opacity=".5"/><rect x="96" y="248" width="90" height="6" rx="3" fill="#251a1f" opacity=".3"/>';
+  }
+  return s + '</svg>';
+}
+function mockTile(kind, base, cap) {
+  const t = el('figure', { class: 'pf' }, el('div', { class: 'pfimg', html: mockSVG(kind) }), el('figcaption', {}, cap, el('span', { class: 'tagflat' }, 'contoh rekaan')));
+  const exts = D.IMAGES.ext || ['.jpg'], img = new Image(); img.alt = cap; img.decoding = 'async'; let i = 0;
+  const next = () => { if (i < exts.length) img.src = base + exts[i++]; };
+  img.onload = () => { const box = $('.pfimg', t); box.innerHTML = ''; box.append(img); };
+  img.onerror = next; next();
+  return t;
+}
 function renderCollab() {
   const C = S.collab, list = $('#svcList'); list.innerHTML = '';
   D.SERVICES.forEach((s, i) => list.append(el('button', { class: 'svc', type: 'button', 'data-cm': 'svc', 'data-v': s.id, 'aria-pressed': C.need === s.id ? 'true' : 'false' },
     el('span', { class: 'num' }, i + 1), el('span', { class: 'sbody' }, el('b', {}, s.title), el('small', {}, s.desc)))));
+  const fl = $('#cbFlow'); fl.innerHTML = ''; D.INQUIRY_FLOW.forEach((x, i) => fl.append(el('li', {}, el('span', { class: 'n' }, i + 1), x)));
+  const bs = $('#cbBersama'); if (!bs.firstChild) bs.append(aks('bersama'));
+  const pf = $('#pfGrid'); if (!pf.firstChild || !otFont) { pf.innerHTML = ''; pf.append(mockTile('kemasan', 'images/kolab-kemasan', 'Kemasan'), mockTile('merch', 'images/kolab-merchandise', 'Merchandise'), mockTile('kartu', 'images/kolab-kartu-nama', 'Kartu nama')); }
+  fontRedraw(() => { if (cur.name === 'collaborate') { $('#pfGrid').innerHTML = ''; renderCollab(); } });
   const f = $('#cbForm'); f.innerHTML = '';
   if (C.done) {
     f.append(el('h2', {}, 'Kirim inquiry'),
-      el('div', { class: 'thanks' }, el('b', {}, 'Inquiry terkirim (simulasi)'),
+      el('div', { class: 'thanks' }, el('b', {}, 'Inquiry terkirim (contoh rekaan)'),
         el('p', {}, 'Tidak ada data yang disimpan atau dikirim. Alur contoh berikutnya:'),
         el('ol', { class: 'flow' }, D.INQUIRY_FLOW.map(x => el('li', {}, x))),
         el('p', { class: 'fine' }, '(contoh alur)'),
@@ -2349,17 +2481,18 @@ function renderCollab() {
     return;
   }
   f.append(el('h2', {}, 'Kirim inquiry'),
-    el('label', { class: 'fld', for: 'cbBrand' }, 'Nama brand'),
-    el('input', { class: 'txt', id: 'cbBrand', type: 'text', maxlength: 40, autocomplete: 'off', 'data-st': 'collab.brand' }), ferr(C, 'brand'),
-    el('label', { class: 'fld', for: 'cbContact' }, 'Nama kontak'),
-    el('input', { class: 'txt', id: 'cbContact', type: 'text', maxlength: 40, autocomplete: 'off', 'data-st': 'collab.contact' }), ferr(C, 'contact'),
+    el('div', { class: 'fg2' },
+      el('div', {}, el('label', { class: 'fld', for: 'cbBrand' }, 'Nama brand'),
+        el('input', { class: 'txt', id: 'cbBrand', type: 'text', maxlength: 40, autocomplete: 'off', 'data-st': 'collab.brand' }), ferr(C, 'brand')),
+      el('div', {}, el('label', { class: 'fld', for: 'cbContact' }, 'Nama kontak'),
+        el('input', { class: 'txt', id: 'cbContact', type: 'text', maxlength: 40, autocomplete: 'off', 'data-st': 'collab.contact' }), ferr(C, 'contact'))),
     el('label', { class: 'fld', for: 'cbMail' }, 'Email (contoh rekaan)'),
     el('input', { class: 'txt', id: 'cbMail', type: 'text', inputmode: 'email', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', 'data-st': 'collab.email' }), ferr(C, 'email'),
     el('label', { class: 'fld', for: 'cbNeed' }, 'Jenis kebutuhan'),
     el('select', { class: 'txt sel', id: 'cbNeed', 'data-st': 'collab.need' }, el('option', { value: '' }, 'Pilih jenis kebutuhan'), NEEDS.map(n => el('option', { value: n.id }, n.title))), ferr(C, 'need'),
     el('label', { class: 'fld', for: 'cbMsg' }, 'Pesan'),
-    el('textarea', { class: 'txt area', id: 'cbMsg', rows: 4, maxlength: 400, 'data-st': 'collab.msg' }),
-    el('button', { class: 'btn yellow big', type: 'button', 'data-cm': 'cbsend' }, 'Kirim inquiry'));
+    el('textarea', { class: 'txt area', id: 'cbMsg', rows: 3, maxlength: 400, 'data-st': 'collab.msg' }),
+    el('button', { class: 'btn yellow big', id: 'cbSend', type: 'button', 'data-cm': 'cbsend' }, 'Kirim inquiry'));
   f.querySelectorAll('[data-st]').forEach(i => { i.value = stGet(i.dataset.st); });
   $('#cbNeed').addEventListener('change', paintSvc);
 }
@@ -2382,9 +2515,8 @@ function renderLicense() {
   D.LICENSES.forEach(l => box.append(el('div', { class: 'lc' },
     el('div', { class: 'lch' }, el('h2', {}, l.title), el('span', { class: 'badge' + (l.badgeOn ? ' on' : '') }, l.badge)),
     el('p', {}, l.desc),
-    el('div', { class: 'lca' },
-      el('button', { class: 'linkbtn', type: 'button', 'data-cm': 'lterms', 'data-v': l.id }, 'Lihat ketentuan →'),
-      l.inquiry ? el('button', { class: 'linkbtn', type: 'button', 'data-cm': 'linq' }, 'Kirim Inquiry →') : null))));
+    el('div', { class: 'lca' }, el('button', { class: 'linkbtn', type: 'button', 'data-cm': 'lterms', 'data-v': l.id }, 'Lihat ketentuan →')))));
+  $('#lcDiff').textContent = D.LICENSE_DIFF;
   const ul = $('#rulesList'); ul.innerHTML = ''; D.USE_RULES.forEach(r => ul.append(el('li', {}, r)));
   $('#contactMail').textContent = D.CONTACT;
 }
@@ -2394,7 +2526,7 @@ function renderInfoLicense(l) {
     el('p', { class: 'muted' }, l.desc),
     el('ul', { class: 'urules dark' }, l.terms.map(t => el('li', {}, t))),
     el('p', { class: 'fine note' }, D.LICENSE_NOTE),
-    l.inquiry ? el('button', { class: 'btn yellow', type: 'button', 'data-cm': 'linq' }, 'Kirim Inquiry →') : null)]);
+    el('button', { class: 'btn yellow', type: 'button', 'data-cm': 'laksi', 'data-v': l.id }, l.aksi.label))]);
 }
 
 /* ---------- aksi ---------- */
@@ -2410,10 +2542,14 @@ function cmAct(t) {
     }
     case 'gopen': infoPushed = true; return go('komunitas', 'galeri', v);
     case 'try': return tryWord(v);
-    case 'reg': {
-      C.reg[v] = !C.reg[v]; renderWorkshops();
-      return toast(C.reg[v] ? 'Pendaftaran simulasi, tidak ada data yang disimpan.' : 'Pendaftaran dibatalkan (simulasi).', false);
+    case 'reg': C.wsErr = ''; infoPushed = true; return go('komunitas', 'gabung', v);
+    case 'wsreg': {
+      if (!C.wsName.trim()) { C.wsErr = 'Isi nama panggilan dulu.'; return renderInfoWorkshop(D.WORKSHOPS.find(x => x.id === v)); }
+      C.reg[v] = true; C.wsErr = ''; renderWorkshops(); return renderInfoWorkshop(D.WORKSHOPS.find(x => x.id === v));
     }
+    case 'wscancel': C.reg[v] = false; renderWorkshops(); return renderInfoWorkshop(D.WORKSHOPS.find(x => x.id === v));
+    case 'infoclose': return infoClose();
+    case 'gnext': { const p = t.closest('.gp'), n = p && p.nextElementSibling; if (n && n.classList.contains('gp')) n.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     case 'tiktok': return toast('Akun TikTok segera hadir', false);
     case 'share': return shareLink();
     case 'minat': {
@@ -2425,8 +2561,11 @@ function cmAct(t) {
     case 'cbsend': return sendInquiry();
     case 'cbagain': S.collab = { need: '', brand: '', contact: '', email: '', msg: '', done: false, err: {} }; return renderCollab();
     case 'lterms': infoPushed = true; return go('license', v);
-    case 'linq': S.collab.need = 'identitas'; S.collab.done = false; return go('collaborate');
-    case 'ajukan': S.collab.need = 'lisensi'; S.collab.done = false; return go('collaborate');
+    case 'laksi': {
+      const l = D.LICENSES.find(x => x.id === v); if (!l) return;
+      if (l.aksi.go) return go(l.aksi.go);
+      S.collab.need = l.aksi.need; S.collab.done = false; return go('collaborate');
+    }
   }
 }
 
@@ -2520,6 +2659,7 @@ async function init() {
   aksenSudut($('#l-huruf'), 'huruf', { seed: 'huruf', n: 7 });
   aksenSudut($('#l-suku'), 'suku', { seed: 'suku-kata', n: 6 });
   aksenSudut($('#s-komunitas'), 'komunitas', { seed: 'komunitas', n: 7 });
+  addOrnamen();
   aksenSudut($('#s-license'), 'lisensi', { seed: 'lisensi', n: 7 });
   aksenSudut($('#s-collab'), 'kolaborasi', { seed: 'kolaborasi', n: 7 });
   aksenSudut($('#s-shop'), 'toko', { seed: 'toko', n: 6, zona: 'judul' });

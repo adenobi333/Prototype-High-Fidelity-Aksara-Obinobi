@@ -314,35 +314,56 @@ const OBI = {
      Semua harga dan stok adalah CONTOH REKAAN. Area = kotak tulisan pada ilustrasi (kanvas 600 × 600).
      BUTUH KONFIRMASI ADE: ukuran tetap produk selain kaos (dikira-kira sesuai produk biasa) dan posisi area tulisan. */
   PRODUCTS: [
-    { id: 'kaos',      name: 'Kaos custom',     chip: 'Kaos',           price: 195000, sizes: ['S', 'M', 'L', 'XL'], where: 'pada dada',          area: { x: 190, y: 185, w: 220, h: 210 } },
-    { id: 'print',     name: 'Art print A3',    chip: 'Art print',      price: 95000,  fixed: 'A3',           where: 'di tengah poster',   area: { x: 175, y: 160, w: 250, h: 280 } },
-    { id: 'badge',     name: 'Badge',           chip: 'Badge',          price: 55000,  fixed: '6 × 4,5 cm',   where: 'di tengah badge',    area: { x: 165, y: 205, w: 270, h: 190 } },
-    { id: 'stiker',    name: 'Stiker',          chip: 'Stiker',         price: 20000,  fixed: '7 × 7 cm',     where: 'di tengah stiker',   area: { x: 135, y: 135, w: 290, h: 250 } },
-    { id: 'gantungan', name: 'Gantungan kunci', chip: 'Gantungan kunci', price: 50000, fixed: '5 × 6 cm',     where: 'di tengah gantungan', area: { x: 190, y: 300, w: 220, h: 190 } }
+    /* batas: { jenis: 'karakter' | 'suku', n } — karakter dihitung seperti papan ketik (Latin, termasuk spasi); suku = jumlah sel tata letak.
+       rasioArea = lebar : tinggi area cetak. area = kotak tulisan pada ilustrasi (kanvas 600 × 600), sudah sesuai rasio. base = warna dasar tetap. */
+    { id: 'kaos',      name: 'Kaos custom',            chip: 'Kaos',      price: 195000, sizes: ['S', 'M', 'L', 'XL'], where: 'pada dada',
+      batas: { jenis: 'karakter', n: 150 }, rasioArea: [4, 5],     area: { x: 200, y: 175, w: 200, h: 250 } },
+    { id: 'print',     name: 'Art print A3',           chip: 'Art print', price: 95000,  fixed: 'A3',        where: 'di tengah poster', base: '#fffdf6',
+      batas: { jenis: 'karakter', n: 150 }, rasioArea: [1, 1.414], area: { x: 155, y: 96, w: 290, h: 410 } },
+    { id: 'postcard',  name: 'Postcard A6',            chip: 'Postcard',  price: 18000,  fixed: 'A6',        where: 'di tengah kartu', base: '#fffdf6',
+      batas: { jenis: 'karakter', n: 150 }, rasioArea: [3, 2],     area: { x: 90, y: 160, w: 420, h: 280 } },
+    { id: 'pin',       name: 'Button pin 44 mm',       chip: 'Pin',       price: 20000,  fixed: '44 mm',     where: 'di tengah pin', base: '#ffffff', bulat: true,
+      batas: { jenis: 'suku', n: 5 },        rasioArea: [1, 1],     area: { x: 120, y: 120, w: 360, h: 360 } },
+    { id: 'gantungan', name: 'Gantungan kunci 5 × 6 cm', chip: 'Gantungan', price: 50000, fixed: '5 × 6 cm', where: 'di tengah gantungan', base: '#ffffff',
+      batas: { jenis: 'suku', n: 5 },        rasioArea: [5, 6],     area: { x: 185, y: 240, w: 230, h: 276 } }
   ],
-  /* ink = warna aksara otomatis kontras: raspberry di terang, kuning di hitam. fold = lipatan stiker. */
+  /* Warna dasar kaos. Produk lain berwarna dasar tetap (base pada produk). */
   COLORS: [
-    { id: 'putih', label: 'Putih',  base: '#ffffff', ink: '#c4295d', fold: '#e4dbe0' },
-    { id: 'abu',   label: 'Abu-abu', base: '#bdb6ba', ink: '#9c1b48', fold: '#9f979c' },
-    { id: 'hitam', label: 'Hitam',  base: '#251a1f', ink: '#fbeb6f', fold: '#43343b' }
+    { id: 'putih',   label: 'Putih',    base: '#ffffff' },
+    { id: 'abu',     label: 'Abu-abu',  base: '#bdb6ba' },
+    { id: 'hitam',   label: 'Hitam',    base: '#251a1f' },
+    { id: 'magenta', label: 'Magenta',  base: '#B5385F' }
   ],
 
   /* ---------- KOMUNITAS (layar 15, 16) — semua data = contoh rekaan ---------- */
+  /* teks = ejaan Latin Obinobi (diparse dengan parseLatin). gaya = skema lengkap S.create.style. */
   GALLERY: [
-    { id: 'sahabat', w: 'sahabat', by: 'Dini',   likes: 12 },
-    { id: 'kopi',    w: 'kopi',    by: 'Bayu',   likes: 9 },
-    { id: 'hujan',   w: 'hujan',   by: 'Sari',   likes: 21 },
-    { id: 'pagi',    w: 'pagi',    by: 'Rafi',   likes: 7 },
-    { id: 'bumi',    w: 'bumi',    by: 'Nadia',  likes: 15 },
-    { id: 'laut',    w: 'laut',    by: 'Eko',    likes: 4 },
-    { id: 'rumah',   w: 'rumah',   by: 'Tika',   likes: 18 },
-    { id: 'senyum',  w: 'senyum',  by: 'Wira',   likes: 11 }
+    { id: 'sahabat', teks: 'sahabat', by: 'Dini', likes: 12,
+      gaya: { tataLetak: 'horizontal', rasio: '1:1', warnaAksara: '#C4295D', latar: { tipe: 'polos', warna: '#FEF9D0', transparan: false }, bingkai: { aktif: false, gaya: 'satu', warna: '#C4295D' } } },
+    { id: 'kopi', teks: 'kopi', by: 'Bayu', likes: 9,
+      gaya: { tataLetak: 'vertikal', rasio: '4:5', warnaAksara: '#FEF9D0', latar: { tipe: 'polos', warna: '#5B0F3A', transparan: false }, bingkai: { aktif: true, gaya: 'satu', warna: '#FEF9D0' } } },
+    { id: 'hujan', teks: 'hujan', by: 'Sari', likes: 21,
+      gaya: { tataLetak: 'kotak', rasio: '1:1', warnaAksara: '#251A1F', latar: { tipe: 'garis', warna: '#FFD43B', transparan: false }, bingkai: { aktif: true, gaya: 'dua', warna: '#251A1F' } } },
+    { id: 'pagi', teks: 'pagi', by: 'Rafi', likes: 7,
+      gaya: { tataLetak: 'melingkar', rasio: '1:1', warnaAksara: '#FFD43B', latar: { tipe: 'polos', warna: '#C4295D', transparan: false }, bingkai: { aktif: false, gaya: 'satu', warna: '#FFD43B' } } },
+    { id: 'bumi', teks: 'bumi', by: 'Nadia', likes: 15,
+      gaya: { tataLetak: 'horizontal', rasio: '4:5', warnaAksara: '#5B0F3A', latar: { tipe: 'titik', warna: '#FEF9D0', transparan: false }, bingkai: { aktif: true, gaya: 'organik', warna: '#5B0F3A' } } },
+    { id: 'laut', teks: 'laut', by: 'Eko', likes: 4,
+      gaya: { tataLetak: 'melingkar', rasio: '4:5', warnaAksara: '#FFFFFF', latar: { tipe: 'polos', warna: '#251A1F', transparan: false }, bingkai: { aktif: false, gaya: 'satu', warna: '#FFFFFF' } } },
+    { id: 'rumah-kita', teks: 'rumah kita', by: 'Tika', likes: 18,
+      gaya: { tataLetak: 'kotak', rasio: '4:5', warnaAksara: '#C4295D', latar: { tipe: 'polos', warna: '#FFFFFF', transparan: false }, bingkai: { aktif: true, gaya: 'satu', warna: '#C4295D' } } },
+    { id: 'selamat-pagi', teks: 'selamat pagi', by: 'Wira', likes: 11,
+      gaya: { tataLetak: 'vertikal', rasio: '1:1', warnaAksara: '#251A1F', latar: { tipe: 'polos', warna: '#FFD43B', transparan: false }, bingkai: { aktif: true, gaya: 'organik', warna: '#251A1F' } } },
+    { id: 'salam-surabaya', teks: 'salam dari surabaya', by: 'Alya', likes: 24,
+      gaya: { tataLetak: 'melingkar', rasio: '1:1', warnaAksara: '#C4295D', latar: { tipe: 'garis', warna: '#FEF9D0', transparan: false }, bingkai: { aktif: true, gaya: 'dua', warna: '#C4295D' } } },
+    { id: 'kodok', teks: 'kôdôʔ', by: 'Rio', likes: 6,
+      gaya: { tataLetak: 'horizontal', rasio: '1:1', warnaAksara: '#FEF9D0', latar: { tipe: 'polos', warna: '#5B0F3A', transparan: false }, bingkai: { aktif: false, gaya: 'satu', warna: '#FEF9D0' } } }
   ],
   /* Tanggal sengaja mendatang (9 dan 16 Jan 2027 = Sabtu, 10 Jan = Minggu). */
   WORKSHOPS: [
-    { id: 'w1', date: 'Sab 9 Jan',  title: 'Menulis namamu',       place: 'Booth utama' },
-    { id: 'w2', date: 'Min 10 Jan', title: 'Aksara untuk desainer', place: 'Ruang workshop' },
-    { id: 'w3', date: 'Sab 16 Jan', title: 'Kelas keluarga',       place: 'Booth utama' }
+    { id: 'w1', date: 'Sab 9 Jan 2027',  title: 'Menulis namamu',        place: 'Booth utama',    price: 50000 },
+    { id: 'w2', date: 'Min 10 Jan 2027', title: 'Aksara untuk desainer', place: 'Ruang workshop', price: 150000 },
+    { id: 'w3', date: 'Sab 16 Jan 2027', title: 'Kelas keluarga',        place: 'Booth utama',    price: 75000 }
   ],
   INSTAGRAM: 'https://www.instagram.com/aksara.obinobi/',
   HASHTAG: '#aksaraobinobi',
@@ -350,12 +371,11 @@ const OBI = {
 
   /* ---------- COLLABORATE (layar 17) ---------- */
   SERVICES: [
-    { id: 'identitas', title: 'Kustomisasi identitas brand', desc: 'Aksara dan ornamen khas untuk logo dan materi dalam jangka waktu tertentu.' },
-    { id: 'video',     title: 'Video Konten Kemasan',        desc: 'Pembuatan video konten produk dalam aksara Obinobi.' },
-    { id: 'kampanye',  title: 'Kampanye',                    desc: 'Aktivasi di event dan media digital.' },
-    { id: 'kolab',     title: 'Kolaborasi produk',           desc: 'Edisi terbatas bersama brand.' }
+    { id: 'identitas', title: 'Identitas brand',      desc: 'Aksara dan ornamen khas untuk logo dan materi, dalam jangka waktu tertentu.' },
+    { id: 'kemasan',   title: 'Kemasan dan konten',   desc: 'Kemasan produk dan video konten dalam aksara Obinobi.' },
+    { id: 'edisi',     title: 'Edisi kolaborasi',     desc: 'Produk edisi terbatas bersama brand dan kampanye di event maupun media digital.' }
   ],
-  NEED_LICENSE: { id: 'lisensi', title: 'Lisensi penggunaan' },
+  NEED_LICENSE: { id: 'lisensi', title: 'Lisensi komersial terbatas' },
   INQUIRY_FLOW: ['Brief', 'Quotation', 'Kontrak', 'Invoice'],
 
   /* ---------- LICENSE (layar 18) ----------
@@ -366,25 +386,29 @@ const OBI = {
     { id: 'personal', title: 'Personal', badge: 'Gratis', badgeOn: true, desc: 'Hasil unduhan dari papan ketik untuk penggunaan pribadi.',
       terms: [
         'Hasil gambar (PNG) dari papan ketik boleh dipakai untuk keperluan pribadi dan nonkomersial, misalnya kartu ucapan, wallpaper, atau unggahan di akun pribadi.',
-        'Saat dibagikan, tulisan "dibuat dengan Aksara Obinobi" pada gambar tidak dihapus.',
+        'Tulisan "dibuat dengan Aksara Obinobi" pada gambar tidak dihapus.',
         'Tidak boleh dijual, dicetak massal, atau dipakai sebagai identitas usaha.',
-        'File font master tidak tersedia untuk diunduh. Hasil dibuat oleh sistem Obinobi.',
-        'Penggunaan di luar ketentuan ini memerlukan lisensi lain.' ] },
-    { id: 'komersial', title: 'Komersial terbatas', badge: 'Izin & invoice', desc: 'Penggunaan pada produk tertentu dengan izin tertulis.',
+        'File font master tidak tersedia. Hasil dibuat oleh sistem Obinobi.',
+        'Penggunaan di luar ketentuan ini memerlukan lisensi lain.' ],
+      aksi: { label: 'Kreasikan', go: 'create' } },
+    { id: 'komersial', title: 'Komersial terbatas', badge: 'Izin & invoice', desc: 'Memakai tulisan yang sudah jadi pada produk atau proyek tertentu. Tidak eksklusif.',
       terms: [
-        'Berlaku untuk produk, jumlah, dan masa edar tertentu yang disebut dalam izin tertulis.',
-        'Izin diajukan sebelum produksi dan ditinjau oleh tim Obinobi.',
-        'Biaya lisensi ditagih lewat invoice sesuai ruang lingkup izin.',
-        'Hasil tulisan dibuat oleh sistem Obinobi. File font master tidak diserahkan.',
-        'Tidak boleh disublisensikan atau dialihkan ke pihak lain tanpa persetujuan tertulis.' ] },
-    { id: 'brand', title: 'Brand eksklusif', badge: 'Kontrak', desc: 'Kustomisasi identitas dan hak penggunaan lintas produk.', inquiry: true,
+        'Non-eksklusif: penggunaan pada produk atau proyek tertentu dengan izin tertulis. Obinobi tetap boleh memberi lisensi yang sama kepada pihak lain.',
+        'Ditentukan per proyek: produk, wilayah, periode (contoh: Indonesia, 1 tahun), dan jumlah produksi (contoh: sampai 1.000 unit).',
+        'Aksara dirender oleh sistem Obinobi dari tulisan yang disetujui. File font master tidak diserahkan.',
+        'Biaya ditagih per proyek lewat invoice.',
+        'Wajib mencantumkan kredit Obinobi.' ],
+      aksi: { label: 'Ajukan izin →', need: 'lisensi' } },
+    { id: 'brand', title: 'Brand eksklusif', badge: 'Kontrak', desc: 'Dibuat khusus untuk satu brand, eksklusif di kategori tertentu.',
       terms: [
-        'Mencakup kustomisasi identitas (aksara dan ornamen khas) untuk logo dan materi dalam jangka waktu tertentu.',
-        'Hak penggunaan lintas produk, wilayah, dan jangka waktu diatur dalam kontrak tertulis.',
-        'Kelengkapan HKI untuk brand diselesaikan bersama melalui kontrak.',
-        'Eksklusivitas hanya berlaku pada kategori dan masa yang disepakati. Hak atas sistem aksara tetap pada penciptanya.',
-        'Alur: brief, quotation, kontrak, invoice.' ] }
+        'Kustomisasi identitas (aksara dan ornamen khas) untuk logo dan materi.',
+        'Eksklusif hanya pada kategori produk dan masa yang disepakati (contoh: kategori kopi, 2 tahun). Berlaku lintas produk dan kanal.',
+        'Desain disetujui oleh Obinobi sebelum dipakai.',
+        'Biaya naik seiring lama eksklusivitas.',
+        'Alur: brief, quotation, kontrak, invoice. Hak atas sistem aksara tetap pada penciptanya.' ],
+      aksi: { label: 'Kirim inquiry →', need: 'identitas' } }
   ],
+  LICENSE_DIFF: 'Komersial terbatas: memakai tulisan yang sudah jadi, tidak eksklusif. Brand eksklusif: dibuat khusus, eksklusif di kategori tertentu.',
   LICENSE_NOTE: 'Contoh ketentuan untuk prototipe, bukan dokumen hukum.',
   USE_RULES: [
     'Pengunjung mengetik lewat keyboard di website.',
@@ -395,7 +419,6 @@ const OBI = {
   ],
   CONTACT: 'customerservice@obinobi.id',
 
-  SHOP_SAMPLE: 'Rani',
   ORDER_NO: 'OBI-0142',                    /* tetap, sesuai slide */
   ORDER_ETA: '20 menit',
   QTY_MAX: 10,

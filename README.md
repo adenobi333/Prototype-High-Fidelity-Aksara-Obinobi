@@ -169,3 +169,29 @@ warnaAksara, latar: { tipe: 'polos'|'garis'|'titik', warna, transparan }, rasio:
 - **Melingkar.** Jarak sudut antarsel lebih rapat (`rm = ri + .4·HM`), celah antarlingkaran `1,2·GY`, lingkaran terakhir yang terisi ≥ 62% dirapikan menjadi lingkaran penuh. `MELING_CAP` 0,42 → 0,70.
 - **Toko.** Kartu "Tulisan" memakai Latin saja (maksimal 3 baris) untuk tulisan lebih dari 22 karakter.
 - Papan ketik: monitor diberi tinggi minimal ±205 px (tombol sedikit lebih pendek) agar bait pantun terbaca 2–3 baris.
+
+## Prompt 7 — Toko, Galeri, Komunitas, Lisensi, Kolaborasi (`?v=20261226a`)
+**Struktur data (`data.js`)**
+- `D.PRODUCTS` (5 produk): `id, name, chip, price, sizes|fixed, where, base?, bulat?, batas:{jenis:'karakter'|'suku', n}, rasioArea:[lebar,tinggi], area:{x,y,w,h}` (area pada kanvas ilustrasi 600 × 600, sudah sesuai rasio). Kaos, Art print A3, dan Postcard A6 dibatasi 150 karakter (sama dengan papan ketik); Pin dan Gantungan 5 suku kata (jumlah sel tata letak yang sedang dipakai, jadi di Vertikal konsonan mati dihitung sebagai sel). `D.COLORS` = putih, abu-abu, hitam, magenta (`#B5385F`), hanya untuk kaos.
+- `D.GALLERY` (10 karya): `{ id, teks (ejaan Latin Obinobi), by, likes, gaya (skema lengkap) }`. Mencakup keempat tata letak, tiga gaya bingkai, latar garis dan titik, rasio 1:1 dan 4:5, kata tunggal dan frasa.
+- `D.WORKSHOPS` (`date, title, place, price`), `D.SERVICES` (3 layanan), `D.NEED_LICENSE`, `D.INQUIRY_FLOW`, `D.LICENSES` (`terms`, `aksi:{label, go|need}`), `D.LICENSE_DIFF`, `D.LICENSE_NOTE`. `D.SHOP_SAMPLE` dihapus.
+- State: `S.create.style` (gaya, termasuk `skala`), `S.shop.cart[]` dengan salinan `gaya` per baris, `S.comm.reg`, `S.comm.wsName`, `S.collab.need`, `S.flow` (`'shop'` → kembali ke Sesuaikan produk, `'shopcat'` → kembali ke katalog).
+
+**Perilaku**
+- Katalog: tanpa tulisan, kartu menampilkan mockup polos dan tombol "Tulis dulu →" (Selesai di Kreasikan kembali ke katalog). Melebihi batas: tombol "Pasang tulisanku" nonaktif dengan alasan di bawahnya.
+- Sesuaikan produk: judul `<h1>`, pratinjau memakai `renderKomposisi` bersarang (tata letak, ukuran, bingkai, warna aksara dari Pilih gaya; latar transparan; `opsi.rasioHW` untuk rasio area produk). Kontras < 3:1 terhadap warna dasar → warna aksara (dan bingkai) otomatis krem atau hitam, dengan catatan "Warna aksara disesuaikan agar terbaca". Pin tidak memakai bingkai (dipotong lingkaran). Tombol "Ubah gaya" dan "Tulis dulu →" memakai `S.flow`.
+- Pesananmu: total dihitung dari baris; baris "Mungkin kamu suka" memakai tulisan dan gaya yang sama (kaos M putih, jumlah 1).
+- Galeri: kartu dan detail memakai `renderKomposisi` (thumbnail tanpa caption dan watermark), tombol "Gabung komunitas Obinobi →" tepat di bawah "+ Tambahkan karyaku". Karya pengguna memakai `gaya` yang disimpan saat ditambahkan.
+- Gabung komunitas: satu halaman, empat panel (Ajakan, Workshop, Ikuti, Minat) dengan scroll-snap lembut, latar aksara `typedBg` jarang dan besar, tombol "Lihat galeri" tetap di kanan atas. "Daftar" membuka lembar kecil (rute `#/komunitas/gabung/<id>` sehingga Back menutupnya).
+- Lisensi: satu tombol per kartu; popup memuat ketentuan, catatan, dan satu tombol aksi (`D.LICENSES[].aksi`). `ornamen('parang' | 'tumpal')` = pola tepi nada rendah.
+- Kolaborasi: satu layar tanpa scroll. Tiga contoh hasil memakai foto dari `images/` bila ada, jika tidak mockup SVG dari `renderKomposisi`.
+
+**Gambar di `images/` (ekstensi toleran: .jpg .jpeg .JPG .JPEG .png .PNG .webp; nama huruf kecil, GitHub Pages membedakan huruf besar kecil)**
+| Berkas | Dipakai di |
+| --- | --- |
+| `kolab-kemasan` | Kolaborasi, contoh hasil "Kemasan" |
+| `kolab-merchandise` | Kolaborasi, contoh hasil "Merchandise" |
+| `kolab-kartu-nama` | Kolaborasi, contoh hasil "Kartu nama" (belum ada: memakai mockup SVG) |
+| `komunitas-kegiatan` | Gabung komunitas, panel Ajakan (belum ada: bingkai placeholder berlabel) |
+| `aksara-1…6.svg`, `mulut-1…6.svg` | Diagram artikulasi (Pelajari) |
+Foto kemasan dan merchandise (`.jpg`) sudah disertakan; ganti dengan berkas yang sama bila perlu.
