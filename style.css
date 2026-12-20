@@ -291,11 +291,13 @@ h3 { font-size: 1.2em; font-weight: 800; }
 .cp-close { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; }
 .cp-close p { max-width: 36em; font-size: clamp(16px, 1.7vw, 21px); margin: 0; }
 
-/* aksen sudut */
-.cpanel { position: relative; overflow: hidden; }
-.cpanel > *:not(.aksen) { position: relative; z-index: 1; }
-.aksen { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-.aksen .ak { position: absolute; color: var(--yellow); line-height: 1; white-space: pre; transform-origin: 50% 50%; }
+/* aksen hias: di belakang konten (z-index −1 dalam konteks tumpukan kontainer), statis, tanpa interaksi */
+.cpanel { overflow: hidden; }
+.has-aksen { position: relative; isolation: isolate; }
+.aksen { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.aksen .ak { position: absolute; display: block; line-height: 1; white-space: pre; margin: 0; overflow: visible; }
+.aksen .ak-y { color: #FFD43B; opacity: .9; }
+.aksen .ak-m { color: #D9668A; }
 
 /* ==========================================================================
    LEARN: satu halaman, tiga bagian snap
@@ -577,11 +579,6 @@ h3 { font-size: 1.2em; font-weight: 800; }
 .cp-close { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; }
 .cp-close p { max-width: 36em; font-size: clamp(16px, 1.7vw, 21px); margin: 0; }
 
-/* aksen sudut */
-.cpanel { position: relative; overflow: hidden; }
-.cpanel > *:not(.aksen) { position: relative; z-index: 1; }
-.aksen { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-.aksen .ak { position: absolute; color: var(--yellow); line-height: 1; white-space: pre; transform-origin: 50% 50%; }
 
 /* ==========================================================================
    LEARN: satu halaman, tiga bagian snap

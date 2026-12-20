@@ -159,40 +159,18 @@ const OBI = {
     { nama: 'Rongga terbuka',                   huruf: 's, sy, z, f, w, y, h, glotal' }
   ],
 
-  /* ---------- AKSEN SUDUT (aksenSudut) ----------
-     Aksara Obinobi besar, transparan, sebagian terpotong tepi panel. Posisi dan rotasi TETAP (bukan acak tiap muat).
-     dx, dy = jarak dari sudut dalam % lebar/tinggi panel (negatif = keluar tepi); s = ukuran px; r = rotasi derajat; o = opacity. */
+  /* ---------- AKSEN HIAS (aksenSudut) ----------
+     Daftar suku kata (harus ada di BG_INK) yang dipakai sebagai hiasan besar di tepi halaman. Posisi, ukuran (20–40% tinggi layar),
+     rotasi, dan warna dihitung otomatis per halaman dengan seed tetap; hanya glyph yang diatur di sini. */
   AKSEN: {
-    cerita: {
-      'kanan-atas': [
-        { t: 'ka',  dx: -4, dy: -9,  s: 190, r: 24,  o: .22 },
-        { t: 'ng',  dx: 14, dy: -3,  s: 96,  r: -31, o: .18 },
-        { t: 'su',  dx: 3,  dy: 24,  s: 120, r: -14, o: .26 },
-        { t: 'm',   dx: 23, dy: 9,   s: 60,  r: 38,  o: .30 }
-      ],
-      'kiri-bawah': [
-        { t: 'ba',  dx: -5, dy: -12, s: 200, r: -22, o: .20 },
-        { t: 'ny',  dx: 15, dy: -4,  s: 72,  r: 33,  o: .26 },
-        { t: 'ti',  dx: 4,  dy: 27,  s: 110, r: 12,  o: .17 },
-        { t: 'r',   dx: 20, dy: 22,  s: 52,  r: -38, o: .30 }
-      ]
-    },
-    lisensi: {
-      'kanan-bawah': [
-        { t: 'bi',  dx: -6, dy: -10, s: 200, r: -18, o: .20 },
-        { t: 'sy',  dx: 14, dy: -2,  s: 90,  r: 30,  o: .26 },
-        { t: 'ko',  dx: 4,  dy: 26,  s: 120, r: 14,  o: .17 },
-        { t: 'n',   dx: 20, dy: 20,  s: 56,  r: -35, o: .30 }
-      ]
-    },
-    kolaborasi: {
-      'kanan-atas': [
-        { t: 'sa',  dx: -5, dy: -8,  s: 190, r: 21,  o: .21 },
-        { t: 'kh',  dx: 15, dy: -3,  s: 84,  r: -28, o: .18 },
-        { t: 'ma',  dx: 3,  dy: 25,  s: 110, r: -12, o: .26 },
-        { t: 'j',   dx: 22, dy: 10,  s: 56,  r: 36,  o: .30 }
-      ]
-    }
+    cerita:     ['ka', 'ng' + 'a', 'su', 'ma', 'ba', 'nya', 'ti', 'ra', 'ja', 'we'],
+    sistem:     ['pa', 'ta', 'ni', 'ko', 'la', 'sya', 'bu', 'ge'],
+    huruf:      ['ha', 'ci', 'ru', 'mo', 'da', 'zu', 'fa', 'ye'],
+    suku:       ['ga', 'ki', 'tu', 'na', 'ya', 'lo', 'se', 'ca'],
+    komunitas:  ['ma', 'ki', 'sa', 'ba', 'ju', 'ra', 'ta', 'we'],
+    lisensi:    ['bi', 'sya', 'ko', 'na', 'pe', 'ha', 'ti', 'lu'],
+    kolaborasi: ['sa', 'kha', 'ma', 'ja', 'bu', 'ri', 'ga', 'po'],
+    toko:       ['ba', 'ju', 'ka', 'si', 'mo', 'ta', 'ne', 'ya']
   },
 
   /* ---------- SUARA ----------

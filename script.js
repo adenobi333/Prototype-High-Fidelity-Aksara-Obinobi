@@ -359,7 +359,8 @@ function measure(force) {
   G.key = key; G.vw = innerWidth;
   G.hh = $('#top').offsetHeight || 64;
   root.style.setProperty('--vh', G.vh + 'px');
-  if (screen === 'awal') { layoutAwal(); frame(); aksenFit(); }
+  if (screen === 'awal') { layoutAwal(); frame(); }
+  aksenAll();
 }
 
 /* PRNG ber-seed: latar selalu sama */
@@ -370,58 +371,76 @@ function mulberry32(a) {
 /* Latar aksara seperti TEKS YANG DIKETIK: baris-baris suku kata acak (diubah font), jarak baris ±1,05 dan jarak huruf ±0,05em.
    Lapisan 140% layar. Tiga tingkat ukuran (0,9× / 1× / 1,15×). Warna solid --bgtone (tanpa alpha). Dipakai ulang oleh halaman lain.
    o = { vw, vh, seed, base } */
+/* Simpul aksara berpusat pada PUSAT TINTA (cx, cy), diputar di sekitar pusat tinta itu. */
+function inkNode(form, s, cx, cy, deg, cls) {
+  const ink = D.BG_INK[form], w = ink[0] * s, n = aks(form, cls);
+  n.style.cssText = `font-size:${s.toFixed(1)}px;width:${w.toFixed(1)}px;height:${s.toFixed(1)}px;` +
+    `left:${(cx - w / 2 - ink[1] * s).toFixed(1)}px;top:${(cy - s / 2 - ink[2] * s).toFixed(1)}px;` +
+    `transform-origin:calc(50% + ${(ink[1] * s).toFixed(1)}px) calc(50% + ${(ink[2] * s).toFixed(1)}px);transform:rotate(${deg.toFixed(1)}deg)`;
+  return n;
+}
+/* Latar aksara tersebar acak dan miring, besar dan rapat (lingkaran tinta D.BG_INK, tanpa tabrakan). Dipakai ulang di halaman lain.
+   o = { vw, vh, seed, base, tight?, zones? }.  zones = [{ x, y, w, h, pad }] dalam koordinat lapisan: kotak kosong (dibulatkan oleh pad). */
 function typedBg(f, o) {
   f.innerHTML = '';
   const { vw, vh, base } = o, rnd = mulberry32(o.seed), pick = a => a[Math.floor(rnd() * a.length)];
-  const LW = vw * 1.4, LHt = vh * 1.4;
+  const LW = vw * 1.4, LHt = vh * 1.4, zones = o.zones || [];
   const cons = D.CONSONANTS.map(c => c.typed).filter(t => t !== 'q');
   const vows = ['a', 'i', 'u', 'e', 'o', 'a', 'i', 'u', 'eee', 'euu', 'ooo'];
   const layer = el('div', { class: 'bgtext', 'aria-hidden': 'true' });
-  // penyebaran tanpa tabrakan: lingkaran tinta dari D.BG_INK [lebarMaju, geserX, geserY, radius] (em). Besar dulu, lalu sedang, lalu kecil.
-  const cell = base, grid = new Map(), placed = [];
-  const key = (i, j) => i + ',' + j;
-  // kembalikan celah terkecil ke tetangga (≥ 0 bila bebas), atau −1 bila bertabrakan
+  const cell = base, grid = new Map(), key = (i, j) => i + ',' + j;
+  // BUTUH KONFIRMASI ADE: r_eff = TIGHT × radius lingkaran tinta (0,82–0,92); celah = 0.
+  const TIGHT = o.tight || .88;
+  const inZone = (cx, cy, r) => zones.some(z => {
+    const dx = Math.max(Math.abs(cx - (z.x + z.w / 2)) - z.w / 2, 0), dy = Math.max(Math.abs(cy - (z.y + z.h / 2)) - z.h / 2, 0);
+    return Math.hypot(dx, dy) - z.pad < r;                       // jarak ke persegi panjang bulat < r_eff
+  });
+  // celah terkecil ke tetangga (≥ 0 bila bebas), −1 bila bertabrakan atau menyentuh zona kosong
   const free = (cx, cy, r) => {
+    if (inZone(cx, cy, r)) return -1;
     const reach = Math.ceil((r + base * .7) / cell), ci = Math.floor(cx / cell), cj = Math.floor(cy / cell);
     let best = 1e9;
     for (let i = ci - reach; i <= ci + reach; i++) for (let j = cj - reach; j <= cj + reach; j++) {
       const g = grid.get(key(i, j)); if (!g) continue;
-      for (const q of g) { const gap = Math.hypot(cx - q.cx, cy - q.cy) - r - q.r; if (gap < .04 * Math.min(r, q.r)) return -1; if (gap < best) best = gap; }
+      for (const q of g) { const gap = Math.hypot(cx - q.cx, cy - q.cy) - r - q.r; if (gap < 0) return -1; if (gap < best) best = gap; }
     }
     return best;
   };
-  // BUTUH KONFIRMASI ADE: lingkaran tabrakan dikecilkan sedikit (TIGHT) karena tinta aksara lebih sempit dari lingkaran pembatasnya; 1 = persis spesifikasi.
-  const TIGHT = o.tight || .92;
   let total = 0;
-  for (const mult of [1.15, 1, .9]) {
+  for (const mult of [1.15, 1, .9, .75]) {                       // besar dulu, kecil terakhir untuk mengisi sela
     const s = base * mult; let fail = 0;
-    while (fail < 300 && total < 600) {
-      // calon terbaik: ambil beberapa calon acak, pilih yang paling rapat ke tetangganya
+    while (fail < 600 && total < 900) {
       let form = pick(cons) + pick(vows); if (rnd() < .22) form = cap(form);
       const ink = D.BG_INK[form]; if (!ink) continue;
       const r = ink[3] * s * TIGHT; let cx = 0, cy = 0, bg = Infinity, ok = false;
-      for (let t = 0; t < 24; t++) {
+      for (let t = 0; t < 24; t++) {                             // calon terbaik: yang paling rapat ke tetangga
         const x = -r * .6 + rnd() * (LW + r * 1.2), y = -r * .6 + rnd() * (LHt + r * 1.2), g = free(x, y, r);
         if (g >= 0 && (!ok || g < bg)) { bg = g; cx = x; cy = y; ok = true; }
       }
       if (!ok) { fail++; continue; }
       fail = 0; total++;
-      const rec = { cx, cy, r }, k = key(Math.floor(cx / cell), Math.floor(cy / cell));
-      (grid.get(k) || grid.set(k, []).get(k)).push(rec); placed.push(rec);
-      // rotasi: 80% −40°…+40°, 20% 40°…120° (positif atau negatif); diputar di sekitar PUSAT TINTA
+      const k = key(Math.floor(cx / cell), Math.floor(cy / cell));
+      (grid.get(k) || grid.set(k, []).get(k)).push({ cx, cy, r });
+      // rotasi: 80% −40°…+40°, 20% 40°…120° (positif atau negatif)
       const deg = rnd() < .8 ? (rnd() * 80 - 40) : (40 + rnd() * 80) * (rnd() < .5 ? -1 : 1);
-      const n = aks(form, 'bgt'), w = ink[0] * s;
-      n.style.cssText = `font-size:${s.toFixed(1)}px;width:${w.toFixed(1)}px;height:${s.toFixed(1)}px;` +
-        `left:${(cx - w / 2 - ink[1] * s).toFixed(1)}px;top:${(cy - s / 2 - ink[2] * s).toFixed(1)}px;` +
-        `transform-origin:calc(50% + ${(ink[1] * s).toFixed(1)}px) calc(50% + ${(ink[2] * s).toFixed(1)}px);transform:rotate(${deg.toFixed(1)}deg)`;
-      layer.append(n);
+      layer.append(inkNode(form, s, cx, cy, deg, 'bgt'));
     }
   }
   f.append(layer);
 }
 function buildBg() {
   const m = G.items[D.STANDBY_SEQ[0]] || { F: 160 };
-  typedBg($('#bgfield'), { vw: G.vw, vh: G.vh, seed: 20261221, base: 1.2 * m.F });
+  // Zona kosong di belakang aksara kuning: kotak blok aksara (tanpa nama Latin) di Standby dan di kolom kanan Beranda.
+  // Beranda dihitung pada skala latar akhir 1,35, jadi dipetakan balik ke skala 1 (lapisan membesar dari tengah layar).
+  const items = Object.values(G.items), bw = Math.max(...items.map(i => i.w)), bh = Math.max(...items.map(i => i.h - i.gap));
+  const K = 1.35, vw = G.vw, vh = G.vh, ox = .2 * vw, oy = .2 * vh;
+  const zone = (cx, top, k) => {
+    const w = bw / k, h = bh / k;
+    const lx = vw / 2 + (cx - vw / 2) / k + ox, ly = vh / 2 + (top - vh / 2) / k + oy;
+    return { x: lx - w / 2, y: ly, w, h, pad: .22 * bh / k };
+  };
+  const zones = [zone(vw / 2, vh * .42 - G.H / 2, 1), zone(G.cx1, G.cy1 - G.H / 2, K)];
+  typedBg($('#bgfield'), { vw, vh, seed: 20261221, base: 1.2 * m.F, zones });
 }
 
 /* Aksara kuning berganti: ketikan per tombol */
@@ -558,20 +577,83 @@ function scrollToY(y, instant) {
 /* ==========================================================================
    CERITA OBINOBI (dua panel) + ORNAMEN
    ========================================================================== */
-/* Aksen sudut: aksara Obinobi besar, transparan, sebagian terpotong tepi, di bawah konten. Posisi dan rotasi tetap (D.AKSEN).
-   Dipakai ulang di halaman lain: aksenSudut(elemen, { set: 'cerita', sudut: 'kanan-atas' | 'kiri-bawah' | ... }) */
-function aksenSudut(host, opsi) {
-  const items = (D.AKSEN[opsi.set] || {})[opsi.sudut]; if (!items) return;
-  const [v, h] = opsi.sudut.split('-');                         // 'kanan-atas' → v='kanan', h='atas'
-  const box = el('div', { class: 'aksen', 'aria-hidden': 'true' });
-  items.forEach(a => {
-    const n = aks(a.t, 'ak');
-    n.style.cssText = `font-size:${a.s}px;opacity:${a.o};transform:rotate(${a.r}deg);` +
-      (v === 'kanan' ? `right:${a.dx}%;` : `left:${a.dx}%;`) + (h === 'atas' ? `top:${a.dy}%;` : `bottom:${a.dy}%;`);
-    box.append(n);
-  });
-  host.classList.add('has-aksen'); host.prepend(box);
+/* Aksen hias: aksara Obinobi besar dan jelas di tepi halaman, di BELAKANG konten (z-index −1).
+   aksenSudut(kontainer, namaSet, opsi): glyph dari D.AKSEN[namaSet]; penempatan menghitung kotak konten saat itu:
+   - kotak TEKS/tombol/tabel: tidak boleh berpotongan sama sekali;
+   - kotak FOTO/kartu: boleh tertutup sebagian, bagian yang terlihat ≥ 60%;
+   - boleh menyembul ke luar tepi kontainer sampai 35% diameter; antaraksen tidak berpotongan.
+   opsi = { seed, n (6–9), zona: 'judul' (hanya pita judul + tepi atas), keras, lunak (selektor tambahan) }. */
+const AKSEN_REG = [];
+const AKSEN_KERAS_TEKS = 'h1,h2,h3,h4,p,li,label,.eyebrow,.lead,figcaption,small,.stn';
+const AKSEN_KERAS_KOTAK = 'button,.btn,.pill,.seg,.chip,input,textarea,select,.twrap,.lgrid,.info,.kbd,.keyboard,.pcard,.st,.tagflat,.linkbtn';
+const AKSEN_LUNAK = '.photo,.rule,.card,.paycard,.bigcard,.diagram-artikulasi,.demo';
+function aksenSudut(host, set, opsi = {}) {
+  host.classList.add('has-aksen');
+  let box = $(':scope > .aksen', host); if (!box) { box = el('div', { class: 'aksen', 'aria-hidden': 'true' }); host.prepend(box); }
+  const rec = { host, set, opsi, box, key: '' };
+  AKSEN_REG.push(rec); aksenBangun(rec, true);
 }
+function aksenHash(t) { let h = 2166136261; for (const c of String(t)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
+function aksenBangun(rec, paksa) {
+  const { host, box, opsi } = rec; if (!host.offsetWidth || !G.vh) return;
+  const hr = host.getBoundingClientRect(), W = hr.width, H = hr.height;
+  const key = [Math.round(W), Math.round(H), G.vh].join('x');
+  if (!paksa && key === rec.key) return;
+  rec.key = key; box.innerHTML = '';
+  const rel = r => ({ l: r.left - hr.left, t: r.top - hr.top, r: r.right - hr.left, b: r.bottom - hr.top });
+  const ada = r => r.width > 1 && r.height > 1;
+  const keras = [], lunak = [];
+  $$(AKSEN_KERAS_TEKS + (opsi.keras ? ',' + opsi.keras : ''), host).forEach(n => {
+    if (n.closest('.aksen')) return;
+    const rg = document.createRange(); rg.selectNodeContents(n); const r = rg.getBoundingClientRect();
+    if (ada(r) && n.getClientRects().length) keras.push(rel(r));
+  });
+  $$(AKSEN_KERAS_KOTAK, host).forEach(n => { const r = n.getBoundingClientRect(); if (ada(r)) keras.push(rel(r)); });
+  $$(AKSEN_LUNAK + (opsi.lunak ? ',' + opsi.lunak : ''), host).forEach(n => { const r = n.getBoundingClientRect(); if (ada(r)) lunak.push(rel(r)); });
+  const rnd = mulberry32(aksenHash(opsi.seed || rec.set)), pick = a => a[Math.floor(rnd() * a.length)];
+  const forms = (D.AKSEN[rec.set] || []).filter(f => D.BG_INK[f]);
+  if (!forms.length) return;
+  const nTarget = opsi.n || (6 + Math.floor(rnd() * 4)), pita = Math.min(H, .35 * G.vh);
+  const placed = [], PAD = 10;
+  const kenaKotak = (cx, cy, r, R) => R.some(q => {
+    const dx = Math.max(q.l - cx, 0, cx - q.r), dy = Math.max(q.t - cy, 0, cy - q.b); return Math.hypot(dx, dy) < r + PAD;
+  });
+  const tertutup = (cx, cy, r) => {                              // porsi lingkaran yang terlihat: di dalam kontainer dan tidak tertutup foto/kartu
+    let n = 0, ok = 0;
+    for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) {
+      const x = cx + i / 4 * r, y = cy + j / 4 * r; if (Math.hypot(x - cx, y - cy) > r) continue; n++;
+      if (x < 0 || x > W || y < 0 || y > H) continue;
+      if (!lunak.some(q => x > q.l && x < q.r && y > q.t && y < q.b)) ok++;
+    }
+    return ok / n;
+  };
+  for (let k = 0; k < nTarget; k++) {
+    let hasil = null;
+    for (let langkah = 0; langkah < 4 && !hasil; langkah++) {      // bila tidak muat, perkecil bertahap
+      const s = G.vh * (.2 + rnd() * .2) * Math.pow(.84, langkah), r = s * .5 * .9;
+      let terbaik = -1;
+      for (let t = 0; t < 160; t++) {
+        const sisi = pick(opsi.zona === 'judul' ? ['kiri', 'kanan', 'atas'] : ['kiri', 'kanan', 'atas', 'bawah']);
+        const dIn = r * (.3 + rnd() * .6), sepanjang = rnd();
+        let cx, cy;
+        if (sisi === 'kiri') { cx = dIn; cy = sepanjang * (opsi.zona === 'judul' ? pita : H); }
+        else if (sisi === 'kanan') { cx = W - dIn; cy = sepanjang * (opsi.zona === 'judul' ? pita : H); }
+        else if (sisi === 'atas') { cx = sepanjang * W; cy = dIn; }
+        else { cx = sepanjang * W; cy = H - dIn; }
+        if (kenaKotak(cx, cy, r, keras)) continue;
+        if (placed.some(p => Math.hypot(cx - p.cx, cy - p.cy) < r + p.r + 6)) continue;
+        const v = tertutup(cx, cy, r); if (v < .6) continue;
+        const skor = v + rnd() * .15; if (skor > terbaik) { terbaik = skor; hasil = { cx, cy, r, s }; }
+      }
+    }
+    if (!hasil) continue;
+    placed.push(hasil);
+    const deg = (rnd() * 120 - 60), kuning = placed.length % 2 === 1;
+    const n = inkNode(pick(forms), hasil.s, hasil.cx, hasil.cy, deg, 'ak ' + (kuning ? 'ak-y' : 'ak-m'));
+    box.append(n);
+  }
+}
+function aksenAll(paksa) { AKSEN_REG.forEach(r => aksenBangun(r, paksa)); }
 const MOTIF_EXT = {};                                                 // ekstensi yang berhasil diingat per berkas
 function motifFig(m) {
   const box = el('div', { class: 'pimg' });
@@ -584,30 +666,10 @@ function motifFig(m) {
     else return;                                                 // semua gagal: bingkai tetap kosong
     img.src = m.base + cur;
   };
-  img.onload = () => { MOTIF_EXT[m.base] = cur; box.classList.add('ada'); box.append(img); aksenFit(); };
+  img.onload = () => { MOTIF_EXT[m.base] = cur; box.classList.add('ada'); box.append(img); aksenAll(true); };
   img.onerror = () => { delete MOTIF_EXT[m.base]; tryNext(); };
   tryNext();
   return el('figure', { class: 'photo' }, box, el('figcaption', {}, m.cap));
-}
-/* Aksen tidak boleh memotong teks maupun foto: ukur, geser ke tepi terdekat, sembunyikan bila masih berpotongan */
-function aksenFit() {
-  const host = $('#cp2'); if (!host || !host.offsetWidth) return;
-  const avoid = ['.cp-text', '.strip .photo', '.cp-close'].flatMap(q => $$(q, host)).map(n => n.getBoundingClientRect());
-  const pad = 6, hit = (r) => avoid.some(a => r.left < a.right + pad && r.right > a.left - pad && r.top < a.bottom + pad && r.bottom > a.top - pad);
-  $$('.aksen .ak', host).forEach(n => {
-    n.style.display = ''; n.style.marginLeft = n.style.marginRight = n.style.marginTop = n.style.marginBottom = '';
-    const kanan = n.style.right !== '', bawah = n.style.bottom !== '', hr = host.getBoundingClientRect();
-    let k = 0;
-    while (hit(n.getBoundingClientRect()) && k < 60) {                // dorong ke sudut terdekat, 12 px per langkah
-      k++;
-      if (kanan) n.style.marginRight = (-12 * k) + 'px'; else n.style.marginLeft = (-12 * k) + 'px';
-      if (bawah) n.style.marginBottom = (-12 * k) + 'px'; else n.style.marginTop = (-12 * k) + 'px';
-      const r = n.getBoundingClientRect();
-      if (r.right < hr.left || r.left > hr.right || r.bottom < hr.top || r.top > hr.bottom) break;
-    }
-    const r = n.getBoundingClientRect(), keluar = r.right < hr.left + 4 || r.left > hr.right - 4 || r.bottom < hr.top + 4 || r.top > hr.bottom - 4;
-    if (hit(r) || keluar) n.style.display = 'none';
-  });
 }
 /* Diagram artikulasi: enam pose berganti-ganti (mulut-N.svg + aksara-N.svg bertumpuk) */
 const POSE = { i: 0, timers: [], rt: 0, visible: false, started: false };
@@ -671,9 +733,7 @@ function buildCerita() {
   buildDiagram();
   $('#cTag2').textContent = C.p2.tag; $('#cp2t').textContent = C.p2.title; $('#cText2').textContent = C.p2.text;
   $('#cStrip').append(...D.IMAGES.motif.map(motifFig));
-  aksenSudut($('#cp2'), { set: 'cerita', sudut: 'kanan-atas' });
-  aksenSudut($('#cp2'), { set: 'cerita', sudut: 'kiri-bawah' });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(aksenFit); requestAnimationFrame(aksenFit);
+
   $('#cClose').textContent = C.p2.close; $('#cCta').textContent = C.p2.cta;
 }
 
@@ -975,6 +1035,7 @@ function route() {
     openInfoFromRoute();
     if (changed || prev.name !== 'license') window.scrollTo(0, 0);
   }
+  requestAnimationFrame(() => requestAnimationFrame(() => aksenAll(true)));
 }
 
 /* ==========================================================================
@@ -2025,7 +2086,7 @@ addEventListener('keydown', e => {
 addEventListener('hashchange', route);
 addEventListener('scroll', onScroll, { passive: true });
 let rzT = 0;
-const onResize = () => { clearTimeout(rzT); rzT = setTimeout(() => { measure(false); if (screen === 'create' || kbSheetOpen()) fitMonitor(); if (screen === 'komunitas') fitCards(); fitInfo(); }, 120); };
+const onResize = () => { clearTimeout(rzT); rzT = setTimeout(() => { measure(false); if (screen === 'create' || kbSheetOpen()) fitMonitor(); if (screen === 'komunitas') fitCards(); fitInfo(); aksenAll(); }, 120); };
 addEventListener('resize', onResize);
 addEventListener('orientationchange', () => setTimeout(() => measure(false), 250));
 
@@ -2045,12 +2106,24 @@ async function init() {
   setTyped(0);
   buildCerita();
   renderLearn();
+  // Aksen hias per halaman (seed berbeda). Tidak dipasang di Kreasikan, Standby, maupun Beranda.
+  aksenSudut($('#cp1'), 'cerita', { seed: 'cerita-1', n: 5 });
+  aksenSudut($('#cp2'), 'cerita', { seed: 'cerita-2', n: 5 });
+  aksenSudut($('#l-sistem'), 'sistem', { seed: 'sistem-tulis', n: 7 });
+  aksenSudut($('#l-huruf'), 'huruf', { seed: 'huruf', n: 7 });
+  aksenSudut($('#l-suku'), 'suku', { seed: 'suku-kata', n: 6 });
+  aksenSudut($('#s-komunitas'), 'komunitas', { seed: 'komunitas', n: 7 });
+  aksenSudut($('#s-license'), 'lisensi', { seed: 'lisensi', n: 7 });
+  aksenSudut($('#s-collab'), 'kolaborasi', { seed: 'kolaborasi', n: 7 });
+  aksenSudut($('#s-shop'), 'toko', { seed: 'toko', n: 6, zona: 'judul' });
   const probe = el('div', { class: 'probe', id: 'probe', 'aria-hidden': 'true' });
   document.body.append(probe);
   try { await Promise.race([document.fonts.load('48px Obinobi', 'ooobi'), sleep(2500)]); } catch (_) {}
   measureHero(); heroReady = true;
   G.key = ''; measure(true);
   route();
+  aksenAll(true);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => aksenAll(true));
   heroLoop();
   bumpIdle();
 }

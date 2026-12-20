@@ -65,10 +65,10 @@ Create layar 9 dan 10 butuh teks. Bila teks kosong, rute itu dialihkan ke papan 
 
 ## Revisi 1 dan 4 (menu, Standby, Beranda, Cerita, Pelajari)
 - Label menu berbahasa Indonesia; rute hash tetap (`#/discover`, `#/create`, `#/shop`, ...). "Untuk brand" hanya keterangan kecil di menu.
-- **Standby:** latar = aksara acak dan miring, besar dan rapat, disebar tanpa tabrakan memakai lingkaran tinta `D.BG_INK` (`typedBg()`, dipakai ulang di halaman lain; PRNG ber-seed sehingga selalu sama), lapisan 140% layar, warna solid `--bgtone`, melayang maksimal ±4 px dan membesar 1 ke 1,35 saat gulir. Ukuran dasar latar = 1,2× ukuran aksara kuning satu baris (BUTUH KONFIRMASI ADE).
+- **Standby:** latar = aksara acak dan miring, besar dan rapat, disebar tanpa tabrakan memakai lingkaran tinta `D.BG_INK` (`typedBg()`, dipakai ulang di halaman lain; PRNG ber-seed sehingga selalu sama; `r_eff` = 0,88 × radius tinta, tingkat ukuran 1,15× / 1× / 0,9× / 0,75×). Ada zona kosong di belakang aksara kuning (posisi Standby dan kolom kanan Beranda) lewat opsi `zones`; halaman lain tanpa aksara kuning tidak memakai zona, lapisan 140% layar, warna solid `--bgtone`, melayang maksimal ±4 px dan membesar 1 ke 1,35 saat gulir. Ukuran dasar latar = 1,2× ukuran aksara kuning satu baris (BUTUH KONFIRMASI ADE).
 - **Beranda:** kontainer tinggi dengan elemen sticky. Dua kolom: kiri (label, judul, keterangan yang diketik mengikuti gulir, tombol "Coba tulis namamu", tiga kartu), kanan aksara kuning dengan ukuran tetap. Digulir balik, seluruh blok keterangan memudar lalu hitungan huruf direset. Teks keterangan ada di `D.DISCOVER.text` (contoh). Layar potret dan ponsel: satu kolom.
 - **Cerita, panel 1:** diagram enam pose (`D.POSES`). Setiap pose = `mulut-N.svg` + `aksara-N.svg` bertumpuk; aksara menyusul ±1,2 detik; ganti otomatis ±6,5 detik; titik penanda 44 px, ketukan menjeda otomatis 15 detik; berhenti saat tidak terlihat; mengikuti `prefers-reduced-motion`.
-- **Cerita, panel 2:** tiga bingkai motif (4:5). Aksen aksara di sudut lewat `aksenSudut(elemen, { set, sudut })`; posisi tetap di `D.AKSEN` (dapat dipakai Lisensi dan Kolaborasi).
+- **Cerita, panel 2:** tiga bingkai motif (4:5). 
 - **Folder `images/`** (unggah persis dengan nama ini; huruf kecil semua; bila belum ada, bingkai kosong tetap menjaga tata letak):
   - `images/mulut-1.svg` sampai `images/mulut-6.svg`
   - `images/aksara-1.svg` sampai `images/aksara-6.svg`
@@ -119,3 +119,4 @@ Sumber: file font `Obinobi-Regular.otf` (v1.000), nama keluarga font `Obinobi`, 
 Pengguna sasaran: Penutur bahasa Indonesia, penyuka seni dan desain grafis khususnya tipografi, generasi z usia 18-28 tahun, penyuka produk art market dan budaya pop
 
 - **Uji kata contoh:** buka `index.html?uji=1`; konsol mencantumkan kata contoh (`words`) yang ejaan Latin-nya tidak cocok dengan `eja` (ejaan biasa) di `data.js`.
+- **Aksen hias:** `aksenSudut(kontainer, namaSet, opsi)` memasang 6 sampai 9 aksara besar (20 sampai 40% tinggi layar, kuning `#FFD43B` dan magenta muda `#D9668A`) di belakang konten. Glyph per halaman ada di `D.AKSEN`; posisi dihitung otomatis dengan seed tetap: tidak boleh menyentuh teks, tombol, atau tabel; boleh tertutup foto/kartu asal terlihat minimal 60%; boleh menyembul sampai 35% diameter dari tepi. Dihitung ulang saat layar berubah dan setelah foto termuat. Terpasang di Cerita, Sistem tulis, Huruf, Suku kata, Komunitas, Lisensi, Kolaborasi, dan Toko (hanya area judul). Tidak dipasang di Kreasikan, Standby, dan Beranda. Pada halaman padat jumlahnya bisa kurang dari 6.
