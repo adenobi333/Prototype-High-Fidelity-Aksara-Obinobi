@@ -1071,10 +1071,25 @@ const WORD_TOKS = D.WORDS.map(w => ({ w, toks: parseLatin(w) }));
 /* ---------- papan ketik ---------- */
 let kbBuilt = false, bubT = 0, bubAt = 0, repT = 0, repI = 0;
 const lblOf = d => (d.t === 'q' ? 'ʔ' : d.lat);
+/* Mahkota vokal digambar sebagai SVG dari kontur font (opentype.js): tidak bergantung pada metrik baris tiap browser
+   (di Safari iPad pemotongan berbasis line-height meleset). Kontur dipotong dari puncak tinta sampai ujung mahkota (+ sedikit napas). */
+let crownFont = null;
+function crownSVG(t, ch) {
+  const ids = shapeOT(crownFont, t), P = crownFont.glyphs.get(ids[0]).getPath(0, 0, 1000), bb = P.getBoundingBox();
+  const x0 = bb.x1 - 20, w = bb.x2 - bb.x1 + 40, y0 = bb.y1 - 25, h = ch * 1000 + 50;
+  return `<svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" style="width:${(w / 1000).toFixed(4)}em;height:${(h / 1000).toFixed(4)}em" aria-hidden="true" focusable="false"><path fill="currentColor" d="${P.toPathData(2)}"/></svg>`;
+}
+function fillCrowns() {
+  if (!crownFont) return;
+  $$('.cb[data-t]').forEach(n => { if (!n.firstChild) n.innerHTML = crownSVG(n.dataset.t, +n.dataset.ch); });
+}
+loadLib(D.LIB.opentype, () => !!window.opentype)
+  .then(() => fetch('obinobi.otf')).then(r => r.arrayBuffer())
+  .then(b => { crownFont = window.opentype.parse(b); fillCrowns(); }).catch(() => {});
 function mkKey(o) {
   // tombol vokal: hanya MAHKOTA aksara (tanpa cincin/dasar). Wadah ber-overflow hidden, glyph digeser per vokal (D.KEYS[].crown).
   const kids = [o.crown !== undefined
-    ? el('span', { class: 'cb', style: `--cy:${o.crown}` }, aks(o.aks || '', 'ka'))
+    ? el('span', { class: 'cb', 'data-t': o.t, 'data-ch': o.ch, style: `--cy:${o.crown}` })
     : aks(o.aks || '', 'ka')];
   if (o.lat) kids.push(el('small', {}, o.short ? [el('span', { class: 'lf' }, o.lat), el('span', { class: 'ls' }, o.short)] : o.lat));
   if (o.big) { kids.length = 0; kids.push(el('b', {}, o.big), o.lat && el('small', {}, o.lat)); }
@@ -1087,7 +1102,7 @@ function buildKb() {
     abc.append(el('div', { class: 'krow' + (ri === 3 ? ' pad8' : '') }, r.map(d => {
       const vow = VOWS.has(d.t), lat = lblOf(d), sh = d.t === 'q' ? 'ʔ' : (d.lat.split(' ')[0]);
       const sh2 = d.t === 'euu' ? 'ê' : d.t === 'eee' ? 'è' : d.t === 'ooo' ? 'ô' : sh;
-      return mkKey({ k: 'tok', t: d.t, aks: d.t, bl: latin(d.t), lat: d.t === 'q' ? 'ʔ glotal' : d.lat, short: sh2, cls: vow ? 'vow' : '', label: d.lat, crown: vow ? d.crown : undefined });
+      return mkKey({ k: 'tok', t: d.t, aks: d.t, bl: latin(d.t), lat: d.t === 'q' ? 'ʔ glotal' : d.lat, short: sh2, cls: vow ? 'vow' : '', label: d.lat, crown: vow ? d.crown : undefined, ch: vow ? d.ch : undefined });
     })));
   });
   abc.append(el('div', { class: 'krow last' },
@@ -1103,7 +1118,7 @@ function buildKb() {
     mkKey({ k: 'del', aks: 'Hapus', bl: 'Hapus', lat: 'Hapus', cls: 'ctl wide' })));
   const capK = $('.key.cap', abc); if (capK) { capK.append(el('span', { class: 'ico lockico', 'data-icon': 'lock', 'aria-hidden': 'true' })); fillIcons(capK); }
   rows.append(abc, num);
-  kbBuilt = true;
+  kbBuilt = true; fillCrowns();
 }
 /* Label gabungan pada mode Kapital: "kh / x / q" → "Kh / X / Q", "f / v" → "F / V", "ng" → "Ng", "ê e pepet" → "Ê e pepet". */
 function capLabel(t) {
@@ -1115,11 +1130,12 @@ function paintKeys() {
   $('.rows-abc').hidden = C.num; $('.rows-num').hidden = !C.num;
   $$('#kbRows .key').forEach(k => {
     const t = k.dataset.t, kind = k.dataset.k;
-    if (kind === 'tok' && /^[a-z]+$/.test(t)) {
-      k.querySelector('.aks').textContent = kap ? cap(t) : t; k.dataset.bl = latin(kap ? cap(t) : t);
+    const ak = k.querySelector('.aks');
+    if (kind === 'tok' && ak && /^[a-z]+$/.test(t)) {
+      ak.textContent = kap ? cap(t) : t; k.dataset.bl = latin(kap ? cap(t) : t);
       $$('small span', k).forEach(sp => { if (sp.dataset.l0 === undefined) sp.dataset.l0 = sp.textContent; sp.textContent = kap ? capLabel(sp.dataset.l0) : sp.dataset.l0; });
       const lab = $('small .lf', k); if (lab) k.setAttribute('aria-label', lab.textContent);
-    } else if (kind === 'tok') k.querySelector('.aks').textContent = t;
+    } else if (kind === 'tok' && ak) ak.textContent = t;
     if (kind === 'cap') {
       k.classList.toggle('on', C.cap === 1); k.classList.toggle('lock', C.cap === 2);
       k.setAttribute('aria-pressed', C.cap > 0 ? 'true' : 'false');

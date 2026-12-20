@@ -231,8 +231,8 @@ const OBI = {
   /* crown = pusat vertikal MAHKOTA aksara vokal (em, dihitung dari tepi atas kotak line-height 1), diukur dari bentuk tinta font.
      Dipakai tombol vokal (hanya mahkota) dan gelembung pratinjau. */
   KEYS: [
-    [ { t: 'i', crown: -0.08, lat: 'i' }, { t: 'euu', crown: -0.09, lat: 'ê e pepet' }, { t: 'e', crown: -0.082, lat: 'e' }, { t: 'eee', crown: -0.08, lat: 'è e taling' },
-      { t: 'a', crown: -0.08, lat: 'a' }, { t: 'ooo', crown: -0.085, lat: 'ô o terbuka' }, { t: 'o', crown: -0.085, lat: 'o' }, { t: 'u', crown: -0.085, lat: 'u' } ],
+    [ { t: 'i', ch: 0.15, crown: -0.08, lat: 'i' }, { t: 'euu', ch: 0.17, crown: -0.09, lat: 'ê e pepet' }, { t: 'e', ch: 0.155, crown: -0.082, lat: 'e' }, { t: 'eee', ch: 0.15, crown: -0.08, lat: 'è e taling' },
+      { t: 'a', ch: 0.15, crown: -0.08, lat: 'a' }, { t: 'ooo', ch: 0.18, crown: -0.085, lat: 'ô o terbuka' }, { t: 'o', ch: 0.18, crown: -0.085, lat: 'o' }, { t: 'u', ch: 0.18, crown: -0.085, lat: 'u' } ],
     [ { t: 'd', lat: 'd' }, { t: 't', lat: 't' }, { t: 'n', lat: 'n' }, { t: 'ng', lat: 'ng' },
       { t: 'k', lat: 'k' }, { t: 'kh', lat: 'kh / x / q' }, { t: 'g', lat: 'g' }, { t: 'q', lat: 'glotal' } ],
     [ { t: 'f', lat: 'f / v' }, { t: 's', lat: 's' }, { t: 'sy', lat: 'sy' }, { t: 'z', lat: 'z' },

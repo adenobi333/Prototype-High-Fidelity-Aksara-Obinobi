@@ -1277,3 +1277,8 @@ input[type="range"]:focus-visible { outline: 3px solid var(--yellow); outline-of
 .sug small { font-size: .7em; color: var(--ink-soft); font-weight: 700; }
 .kbview .kbmain { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .kbview .kbmain > * { min-width: 0; }
+
+/* mahkota vokal = SVG kontur font (lihat crownSVG) */
+.key .cb { display: flex; align-items: center; justify-content: center; height: .21em; }
+.key .cb svg, .kbub .cb svg { display: block; flex: none; fill: currentColor; }
+.kbub .cb { display: flex; align-items: center; justify-content: center; height: .21em; color: var(--bg); }
