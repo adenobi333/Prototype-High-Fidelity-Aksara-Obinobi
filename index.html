@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#c4295d">
   <title>Obinobi · Simulasi booth</title>
   <link rel="preload" href="obinobi.otf" as="font" type="font/otf" crossorigin>
-  <link rel="stylesheet" href="style.css?v=20261219d">
+  <link rel="stylesheet" href="style.css?v=20261220a">
 </head>
 <body data-screen="awal">
 
@@ -39,7 +39,7 @@
 
 <main id="app">
 
-  <!-- STANDBY → DISCOVER → CERITA: satu halaman digulir -->
+  <!-- STANDBY → BERANDA → CERITA: satu halaman digulir -->
   <section class="screen" id="s-awal" data-screen="awal">
     <div class="awal" id="awal">
       <div class="pin" id="pin">
@@ -52,51 +52,59 @@
         </div>
         <span class="aks measure" id="measure" aria-hidden="true"></span>
 
-        <!-- instruksi standby (muncul-hilang) -->
-        <p class="instrA pulse" id="instrA">Tulis namamu dalam aksara baru Indonesia</p>
+        <!-- instruksi: SATU elemen dua baris, dipakai di Standby dan Beranda (bergeser mengikuti gulir) -->
+        <p class="instrA pulse" id="instrA"><span class="il" id="instrL1"></span><span class="il" id="instrL2"></span></p>
+        <p class="instrA instrM" id="instrM" aria-hidden="true"><span class="il" id="instrM1"></span><span class="il" id="instrM2"></span></p>
 
-        <!-- judul Discover -->
+        <!-- judul Beranda: eyebrow + keterangan. <h1> hanya penanda posisi (tak terlihat); teksnya adalah #instrA -->
         <div class="dtitle" id="dtitle">
-          <p class="eyebrow">Discover</p>
-          <h1 id="dTitle"></h1>
+          <p class="eyebrow" id="dEyebrow">Beranda</p>
+          <h1 class="ghost" id="dTitle" aria-hidden="true"></h1>
           <p class="caption" id="caption" aria-live="polite"></p>
         </div>
 
-        <div class="cta3" id="cta3"></div>
+        <div class="cta3" id="cta3">
+          <button class="btn yellow ctamain" id="ctaMain" type="button" data-go="create"></button>
+          <div class="cta3grid" id="cta3grid"></div>
+        </div>
 
-        <button class="arrow" id="arrow" type="button" aria-label="Gulir ke Discover" data-go="discover">
+        <button class="arrow" id="arrow" type="button" aria-label="Gulir ke Beranda" data-go="discover">
           <span class="ico" data-icon="arrow"></span>
         </button>
       </div>
     </div>
 
-    <!-- CERITA -->
+    <!-- CERITA: dua panel -->
     <article class="cerita" id="cerita">
-      <div class="cerita-text">
-        <p class="eyebrow">Discover</p>
-        <h2>Cerita Obinobi</h2>
-        <p>Obinobi adalah aksara alternatif untuk menulis bahasa Indonesia, disusun mengikuti cara kita melafalkannya.</p>
-        <p>Setiap huruf konsonan dipadukan dengan vokal menjadi satu bentuk suku kata, sehingga tulisan terasa ringkas dan khas.</p>
-        <p>Obinobi bukan pengganti alfabet Latin. Ia ruang bermain untuk melihat bahasa kita dengan cara baru.</p>
-        <div class="chips">
-          <span class="chip on">23 konsonan</span>
-          <span class="chip">8 vokal</span>
-          <span class="chip">Berbasis pelafalan</span>
+      <section class="cpanel" id="cp1" aria-labelledby="cp1t">
+        <div class="cp-text">
+          <p class="eyebrow" id="cEyebrow"></p>
+          <h2 id="cp1t"></h2>
+          <p class="lead" id="cLead"></p>
+          <div id="cBody"></div>
+          <div class="stats" id="cStats"></div>
         </div>
-        <button class="btn yellow" type="button" data-go="create">Coba menulis →</button>
-      </div>
-      <div class="cerita-media">
-        <!-- PLACEHOLDER: foto papan nama (ganti dengan foto asli) -->
-        <div class="ph" role="img" aria-label="Placeholder foto: aksara pada papan nama"><span>FOTO: aksara pada papan nama</span></div>
-        <figure class="word-card">
-          <span class="aks" aria-label="sahabat">sahabat</span>
-          <figcaption>sahabat</figcaption>
+        <figure class="cp-diagram">
+          <div class="diagram" id="diagram"></div>
+          <figcaption id="cDiagNote"></figcaption>
         </figure>
-      </div>
+      </section>
+      <section class="cpanel" id="cp2" aria-labelledby="cp2t">
+        <div class="cp-text">
+          <p class="eyebrow" id="cTag2"></p>
+          <h2 id="cp2t"></h2>
+          <p class="lead" id="cText2"></p>
+        </div>
+        <div class="strip" id="cStrip"></div>
+        <div class="cp-close">
+          <p id="cClose"></p>
+          <button class="btn yellow" id="cCta" type="button" data-go="huruf"></button>
+        </div>
+      </section>
     </article>
   </section>
 
-  <!-- LEARN: satu halaman digulir, tiga bagian -->
+  <!-- PELAJARI: satu halaman digulir, tiga bagian -->
   <section class="screen learn" id="s-learn" data-screen="learn" hidden>
 
     <div class="lsec" id="l-sistem">
@@ -227,7 +235,7 @@
         <h1>Pilih produk</h1><span class="tagflat">contoh rekaan</span>
       </div>
       <p class="shopsub">Semua produk memakai tulisanmu sendiri.</p>
-      <p class="samplenote" id="catNote" hidden>Memakai contoh. Tulis namamu di <button class="linkbtn" type="button" data-go="create">Create</button> untuk menggantinya.</p>
+      <p class="samplenote" id="catNote" hidden>Memakai contoh. Tulis namamu di <button class="linkbtn" type="button" data-go="create">Kreasikan</button> untuk menggantinya.</p>
       <div class="pgrid" id="pgrid"></div>
       <div class="shopbar">Ambil pesananmu di kasir booth. Pembayaran dilakukan di tempat (simulasi).</div>
     </div>
@@ -381,9 +389,9 @@
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Detail huruf" aria-hidden="true">
   <div class="sheet-head" id="sheetHead">
     <span class="sheet-grip" aria-hidden="true"></span>
-    <button class="nav prev" id="sheetPrev" type="button" aria-label="Huruf sebelumnya"><span class="ico" data-icon="chevron"></span></button>
+    <button class="nav prev" id="sheetPrev" type="button" aria-label="Huruf sebelumnya"></button>
     <span class="ttl" id="sheetTtl"></span>
-    <button class="nav next" id="sheetNext" type="button" aria-label="Huruf berikutnya"><span class="ico" data-icon="chevron"></span></button>
+    <button class="nav next" id="sheetNext" type="button" aria-label="Huruf berikutnya"></button>
     <button class="close" id="sheetClose" type="button" aria-label="Tutup detail"><span class="ico" data-icon="close"></span></button>
   </div>
   <div class="sheet-body" id="sheetBody"></div>
@@ -416,7 +424,7 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastTxt"></span><button class="linkbtn" id="toastLink" type="button" data-go="galeri">Lihat galeri</button></div>
 
-<script src="data.js?v=20261219d"></script>
-<script src="script.js?v=20261219d"></script>
+<script src="data.js?v=20261220a"></script>
+<script src="script.js?v=20261220a"></script>
 </body>
 </html>

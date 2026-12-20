@@ -30,22 +30,22 @@ Navigasi memakai hash pada satu halaman. Membuka rute mana pun langsung, atau me
 | No | Layar | Rute |
 | --- | --- | --- |
 | 1 | Standby | `#/standby` |
-| 2 | Discover | `#/discover` |
+| 2 | Beranda (dulu Discover) | `#/discover` |
 | 3 | Cerita Obinobi | `#/cerita` |
-| 4 | Learn: Sistem tulis | `#/sistem-tulis` |
-| 5 | Learn: Huruf (lembar detail huruf) | `#/huruf`, `#/huruf/<huruf>` |
-| 6 | Learn: Suku kata | `#/suku-kata` |
-| 8 | Create: papan ketik | `#/create` |
-| 9 | Create: pilih gaya | `#/create/gaya` |
-| 10 | Create: hasil dan unduh PNG | `#/create/hasil` |
-| 11 | Shop: katalog | `#/shop` |
-| 12 | Shop: personalisasi | `#/shop/personalisasi` |
-| 13 | Shop: pesananmu | `#/shop/pesanan` |
-| 14 | Shop: konfirmasi | `#/shop/konfirmasi` (butuh pesanan; bila tidak ada, kembali ke katalog) |
+| 4 | Pelajari: Sistem tulis | `#/sistem-tulis` |
+| 5 | Pelajari: Huruf (lembar detail huruf) | `#/huruf`, `#/huruf/<huruf>` |
+| 6 | Pelajari: Suku kata | `#/suku-kata` |
+| 8 | Kreasikan: papan ketik | `#/create` |
+| 9 | Kreasikan: pilih gaya | `#/create/gaya` |
+| 10 | Kreasikan: hasil dan unduh PNG | `#/create/hasil` |
+| 11 | Toko: katalog | `#/shop` |
+| 12 | Toko: personalisasi | `#/shop/personalisasi` |
+| 13 | Toko: pesananmu | `#/shop/pesanan` |
+| 14 | Toko: konfirmasi | `#/shop/konfirmasi` (butuh pesanan; bila tidak ada, kembali ke katalog) |
 | 15 | Komunitas: galeri karya | `#/komunitas/galeri`, detail `#/komunitas/galeri/<id>` |
 | 16 | Komunitas: gabung | `#/komunitas/gabung` |
-| 17 | Collaborate: untuk brand | `#/collaborate` |
-| 18 | License: aturan lisensi | `#/license`, ketentuan `#/license/<personal|komersial|brand>` |
+| 17 | Kolaborasi: untuk brand | `#/collaborate` |
+| 18 | Lisensi: aturan lisensi | `#/license`, ketentuan `#/license/<personal|komersial|brand>` |
 
 Create layar 9 dan 10 butuh teks. Bila teks kosong, rute itu dialihkan ke papan ketik.
 
@@ -62,6 +62,19 @@ Create layar 9 dan 10 butuh teks. Bila teks kosong, rute itu dialihkan ke papan 
 - Aksara hanya lewat class `.aks`. Jangan beri `letter-spacing`, `text-transform`, atau `word-break` pada aksara (memutus ligatur).
 - Hal yang belum dikonfirmasi ditandai `BUTUH KONFIRMASI ADE` di komentar kode.
 - Sebelum acara: unggah file, buka di iPad, lalu uji alur penuh dari standby sampai "Mulai ulang".
+
+## Revisi 1 (menu, standby, Beranda, Cerita, Pelajari)
+- Label menu berbahasa Indonesia; rute hash tetap (`#/discover`, `#/create`, `#/shop`, ...). "Untuk brand" hanya keterangan kecil di menu.
+- **Standby ke Beranda:** satu elemen teks dua baris (`#instrA`) bergeser dan membesar mengikuti gulir. Aksara latar dibuat oleh `scatterBg()` (dipakai ulang di halaman lain), warna solid `--bgtone`, dan membesar 1 ke 1,35 saat gulir.
+- **Cerita:** dua panel. Teks ada di `D.CERITA` (`data.js`). Ornamen `ornamen('parang'|'tumpal'|'belahketupat')` disusun dari mahkota aksara Obinobi.
+- **Folder `images/`** (unggah persis dengan nama ini, ekstensi `.jpg`; bila belum ada, tampil placeholder berlabel):
+  - `images/batik-parang-rusak.jpg`
+  - `images/selendang-limar-songket.jpg`
+  - `images/tenun-phraewa.jpg`
+  - `images/diagram-artikulasi.svg` (opsional; menggantikan diagram bawaan)
+- **Pelajari:** kartu keterangan huruf memudar masuk saat bagian Huruf tiba; label mode Kapital (Kh / X / Q, F / V, ?); detail huruf muat satu layar; pembaca pilihan di sel pojok tabel suku kata.
+
+---
 
 ---
 

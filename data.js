@@ -17,14 +17,17 @@ const OBI = {
      Variasi nama sengaja dibatasi (6 nama, boleh berulang). */
   STANDBY_SEQ: ['Ooobi\nnooobi', 'Rani', 'Dini', 'Bayu', 'Ooobi\nnooobi', 'Sari', 'Rafi', 'Nadia'],
 
-  /* ---------- DISCOVER ---------- */
+  /* ---------- BERANDA ----------
+     Satu elemen teks (dua baris) dipakai di Standby dan Beranda; ia bergeser mengikuti gulir. */
   DISCOVER: {
-    title: 'Tulis namamu dalam aksara baru Indonesia',
+    eyebrow: 'Beranda',
+    lines: ['Tulis namamu dalam', 'aksara baru Indonesia'],
     captions: [
       'Obinobi menulis bahasa Indonesia sesuai pelafalannya.',
       'Pelajari 23 konsonan dan 8 vokalnya, lalu tulis namamu.',
       'Pasang tulisanmu pada produk, pamerkan, dan ikut workshop.'
     ],
+    main: { title: 'Coba tulis namamu →', go: 'create' },
     cta: [
       { title: 'Pelajari',         desc: 'Lihat huruf dan bunyinya',        go: 'huruf' },
       { title: 'Kreasikan',        desc: 'Tulis namamu dengan papan ketik', go: 'create' },
@@ -32,20 +35,23 @@ const OBI = {
     ]
   },
 
-  /* ---------- MENU (7 tahap) ---------- */
+  /* ---------- MENU (urutan Revisi 1) ----------
+     Rute hash tetap memakai nama lama (discover, learn, create, shop, ...); hanya label yang berbahasa Indonesia.
+     sep = keterangan kecil (bukan tombol) sebelum item di bawahnya. */
   MENU: [
-    { id: 'discover',    label: 'Discover',    icon: 'eye',       go: 'discover' },
-    { id: 'learn',       label: 'Learn',       icon: 'book',      children: [
+    { id: 'discover',    label: 'Beranda',   icon: 'eye',       go: 'discover' },
+    { id: 'learn',       label: 'Pelajari',  icon: 'book',      children: [
         { id: 'sistem-tulis', label: 'Sistem tulis', go: 'sistem-tulis' },
         { id: 'huruf',        label: 'Huruf',        go: 'huruf' },
         { id: 'suku-kata',    label: 'Suku kata',    go: 'suku-kata' } ] },
-    { id: 'create',      label: 'Create',      icon: 'pen',       go: 'create' },
-    { id: 'shop',        label: 'Shop',        icon: 'bag',       go: 'shop' },
-    { id: 'komunitas',   label: 'Komunitas',   icon: 'people',    children: [
+    { id: 'create',      label: 'Kreasikan', icon: 'pen',       go: 'create' },
+    { id: 'shop',        label: 'Toko',      icon: 'bag',       go: 'shop' },
+    { id: 'komunitas',   label: 'Komunitas', icon: 'people',    children: [
         { id: 'galeri',       label: 'Galeri karya',      go: 'galeri' },
         { id: 'gabung',       label: 'Gabung komunitas',  go: 'gabung' } ] },
-    { id: 'collaborate', label: 'Collaborate', icon: 'handshake', go: 'collaborate' },
-    { id: 'license',     label: 'License',     icon: 'doc',       go: 'license' }
+    { sep: 'Untuk brand' },
+    { id: 'license',     label: 'Lisensi',    icon: 'doc',       go: 'license' },
+    { id: 'collaborate', label: 'Kolaborasi', icon: 'handshake', go: 'collaborate' }
   ],
 
   /* Ikon garis sederhana buatan sendiri (viewBox 24, stroke currentColor) */
@@ -79,23 +85,81 @@ const OBI = {
      parts: pecahan ketikan; hl: bagian yang disorot. */
   RULES: [
     { n: 1, title: 'Konsonan dan vokal menyatu',
-      text: 'Satu konsonan dan satu vokal menyatu menjadi satu suku kata. Vokal ditulis di atas konsonan.',
-      parts: [{ t: 'bu' }, { t: 'nga' }], word: 'bunga' },
+      text: 'Konsonan + vokal menyatu jadi satu suku kata. Vokal ditulis di atas konsonan.',
+      parts: [{ t: 'p' }, { t: 'a' }], word: 'pa' },
     { n: 2, title: 'Konsonan tanpa vokal',
       text: 'Konsonan yang tidak diikuti vokal memakai glyph konsonan tunggal.',
-      parts: [{ t: 'a' }, { t: 'ngi' }, { t: 'n', hl: true }], word: 'angin' },
+      parts: [{ t: 'ma' }, { t: 'ka' }, { t: 'n', hl: true }], word: 'makan' },
     { n: 3, title: 'Vokal berdiri sendiri',
       text: 'Vokal yang tidak didahului konsonan memakai glyph vokal.',
-      parts: [{ t: 'a', hl: true }, { t: 'ngi' }, { t: 'n' }], word: 'angin' },
+      parts: [{ t: 'i', hl: true }, { t: 'bu' }], word: 'ibu' },
     { n: 4, title: 'Vokal bertemu vokal',
-      text: 'Vokal yang bertemu vokal sebelumnya ditulis seperti vokal berdiri sendiri. Bentuknya tidak berubah.',
-      parts: [{ t: 'pa' }, { t: 'n' }, { t: 'ta' }, { t: 'i', hl: true }], word: 'pantai' },
+      text: 'Vokal yang didahului vokal tampil sebagai vokal mandiri dan tidak menyatu dengan konsonan.',
+      letters: ['p', 'a', 'n', 't', 'a', 'i'],
+      groups: [{ t: 'pa', hl: true }, { t: 'n' }, { t: 'ta', hl: true }, { t: 'i', solo: true }],
+      legend: [{ cls: 'hl', txt: 'menyatu' }, { cls: 'solo', txt: 'vokal mandiri' }],
+      word: 'pantai' },
     { n: 5, title: 'Huruf kapital',
       text: 'Kapital dipakai di awal kalimat dan untuk nama orang atau tempat.',
-      examples: [{ word: 'Rani', note: 'nama orang' }, { word: 'Surabaya', note: 'nama tempat' }] },
+      examples: [{ word: 'Rani', note: 'nama orang' }, { word: 'Surabaya', note: 'nama tempat' }, { word: 'BNI', note: 'singkatan' }],
+      note: 'Untuk singkatan, kunci mode Kapital (ketuk dua kali). Setiap vokal kapital tampil mandiri dan tidak melebur.' },
     { n: 6, title: 'Spasi',
       text: 'Kata dipisahkan dengan spasi.',
-      word: 'bunga angin' }
+      word: 'bunga angin',
+      compare: [
+        { word: 'makan apel',  note: 'dengan spasi: n tetap mati, a mandiri', ok: true },
+        { word: 'makanapel',   note: 'tanpa spasi: n melebur dengan a menjadi "na"' } ],
+      note: 'Konsonan mati di akhir kata akan melebur dengan vokal awal kata berikutnya bila tidak diberi spasi. Beri spasi agar kata terpisah.' }
+  ],
+
+  /* ---------- NAMA FILE GAMBAR (folder images/) ----------
+     Unggah gambar dengan nama persis seperti di bawah, ekstensi .jpg (mis. images/batik-parang-rusak.jpg).
+     Bila file belum ada, tampil placeholder berlabel. */
+  IMAGES: {
+    parang:  { base: 'images/batik-parang-rusak',       alt: 'Batik parang rusak, Jawa',                          cap: 'Batik parang rusak, Jawa' },
+    limar:   { base: 'images/selendang-limar-songket',  alt: 'Selendang limar songket, Palembang',                cap: 'Selendang limar songket, Palembang' },
+    phraewa: { base: 'images/tenun-phraewa',            alt: 'Tenun Phraewa, Thailand',                           cap: 'Phraewa, Thailand (pembanding Asia Tenggara)' },
+    diagram: 'images/diagram-artikulasi.svg'            /* bila ada, dipakai menggantikan diagram bawaan */
+  },
+
+  /* ---------- CERITA OBINOBI (dua panel) ----------
+     BUTUH KONFIRMASI ADE: teks contoh di bawah ditulis dari brief Revisi 1; bisa diedit di sini. */
+  CERITA: {
+    eyebrow: 'Beranda',
+    title: 'Cerita Obinobi',
+    p1: {
+      tag: 'Bunyi',
+      lead: 'Obinobi adalah aksara alternatif untuk menulis bahasa Indonesia, disusun mengikuti cara kita melafalkannya.',
+      body: [
+        'Alfabet Latin tidak selalu menuliskan apa yang kita ucapkan. Huruf e, misalnya, bisa dibaca tiga cara. Obinobi bertanya: bagaimana kalau bentuk huruf mengikuti bagian mulut yang bekerja saat bunyi itu lahir?',
+        'Prinsip ini sejalan dengan Hangul, yang bentuknya terinspirasi organ bicara. Obinobi hanya mengambil gagasan itu sebagai inspirasi. Bentuknya bukan gambar benda (piktogram).'
+      ],
+      stats: [{ n: '23', l: 'konsonan' }, { n: '8', l: 'vokal' }],
+      statNote: 'berbasis pelafalan',
+      diagramNote: 'Diagram disederhanakan. Posisi huruf menunjukkan bagian mulut yang bekerja. Huruf y dan w diletakkan di depan mulut karena gerakannya melibatkan rahang dan bibir.'
+    },
+    p2: {
+      tag: 'Rupa',
+      title: 'Tubuh dan mahkota',
+      text: 'Setiap konsonan adalah tubuh, setiap vokal adalah mahkota. Keduanya menyatu menjadi satu suku kata. Ornamennya berakar pada motif tekstil nusantara.',
+      close: 'Obinobi bukan pengganti alfabet Latin, melainkan ruang bermain untuk melihat bahasa kita dengan cara baru.',
+      cta: 'Pelajari huruf →'
+    }
+  },
+
+  /* Posisi huruf pada diagram artikulasi (persen lebar / tinggi). t = ketikan aksara, l = label Latin. */
+  ARTIKULASI: [
+    { t: 'w',          l: 'w',            x: 17, y: 44 },
+    { t: 'n t d',      l: 'n t d',        x: 33, y: 46 },
+    { t: 'c j ny',     l: 'c j ny',       x: 57, y: 44 },
+    { t: 'r l',        l: 'r l',          x: 45, y: 56 },
+    { t: 'm p b',      l: 'm p b',        x: 21, y: 59 },
+    { t: 's sy z',     l: 's sy z',       x: 35, y: 63 },
+    { t: 'g k kh ng',  l: 'g k kh ng',    x: 77, y: 56 },
+    { t: 'f',          l: 'f',            x: 7,  y: 59 },
+    { t: 'q',          l: 'ʔ glotal',     x: 88, y: 62 },
+    { t: 'h',          l: 'h',            x: 90, y: 72 },
+    { t: 'y',          l: 'y',            x: 20, y: 80 }
   ],
 
   /* ---------- SUARA ----------
