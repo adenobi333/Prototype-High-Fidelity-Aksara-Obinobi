@@ -128,3 +128,19 @@ Pengguna sasaran: Penutur bahasa Indonesia, penyuka seni dan desain grafis khusu
 - Tombol vokal hanya menampilkan mahkota: `.cb` (overflow hidden) + offset per vokal `D.KEYS[].crown` (em, hasil ukur font).
 - Kapital 3 status: `S.create.cap` = 0 mati / 1 satu huruf / 2 terkunci (kunci kuning + ikon gembok `D.ICONS.lock`). Token menyimpan `c`.
 - Saran kata selalu ≥ 3 chip: awalan → `D.WORDS`, lalu `D.POPULER`; kosong → `D.SUGGEST_DEFAULT`. `D.WORDS` ≥ 150 kata, `D.WORDS_EJA` ejaan biasa untuk uji `?uji=1`.
+
+## Prompt 6, Bagian 2 — Pilih gaya, Hasil, mesin komposisi
+
+**State gaya** (`S.create.style`, disalin dalam saat disimpan ke galeri; `S.flow` = `'shop'` atau `''`):
+`{ tataLetak: 'horizontal'|'vertikal'|'kotak'|'melingkar', ukuran: 0.2–1, bingkai: { aktif, gaya: 'satu'|'dua'|'organik', warna },
+warnaAksara, latar: { tipe: 'polos'|'garis'|'titik', warna, transparan }, rasio: '1:1'|'4:5'|'9:16' }`
+
+**`renderKomposisi(tokens, gaya, opsi)`** → string SVG (hanya `<rect> <path> <circle> <text>`, tanpa `foreignObject`).
+`opsi`: `{ w, h, caption = true, watermark = true, transparan, tanpaBingkai, pos: {x, y} }`. Dipakai untuk pratinjau, PNG, thumbnail galeri
+(`{ w: 600, h: 600, caption: false, watermark: false }`) dan nanti Toko/Kolaborasi.
+- Kanvas logis lebar 2400 (`ukuranKanvas`: 2400 / 3000 / 4267 tinggi); ekspor 1080×1080, 1080×1350, 1080×1920 (`ukuranEkspor`).
+- Aksara digambar dari kontur font (opentype.js): `ensureFont()` memuat `lib/opentype.min.js` + `obinobi.otf` sekali; `metrikSuku()` menyimpan kontur dan kotak tinta per suku kata.
+- Satu suku kata = satu sel. Penempatan memakai kotak tinta (celah 0,05 em mendatar, 0,03 em tegak, spasi 0,45 em).
+- `susun()` mencari ukuran huruf terbesar yang muat, `ukuran` = pecahan dari maksimum; tata letak disusun ulang di tiap ukuran.
+- Melingkar: batas ukuran glyph `MELING_CAP` (BUTUH KONFIRMASI ADE: diuji Ade di iPad).
+- `foLine`, `layoutText`, `productSVG` (Toko) dibiarkan sampai Prompt 7.

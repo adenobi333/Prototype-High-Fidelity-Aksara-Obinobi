@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#c4295d">
   <title>Obinobi · Simulasi booth</title>
   <link rel="preload" href="obinobi.otf" as="font" type="font/otf" crossorigin>
-  <link rel="stylesheet" href="style.css?v=20261222b">
+  <link rel="stylesheet" href="style.css?v=20261223a">
 </head>
 <body data-screen="awal">
 
@@ -201,16 +201,17 @@
       </div>
     </div>
 
-    <!-- LAYAR 9 -->
+    <!-- LAYAR 9: Pilih gaya -->
     <div class="cv styleview" id="v-style" hidden>
-      <div class="stage"><div class="card3x2" id="stPreview"></div><p class="cap">Pratinjau</p></div>
+      <div class="stage"><div class="pvframe" id="stPreview"></div></div>
       <div class="ctrls">
-        <p class="eyebrow">Tata letak</p>
-        <div class="opts3" id="optLayout"></div>
-        <p class="eyebrow">Ukuran</p>
-        <div class="sizebar"><input type="range" id="sizeRange" min="30" max="100" step="1" value="70" aria-label="Ukuran tulisan"><output id="sizeOut">70%</output></div>
-        <p class="eyebrow">Latar</p>
-        <div class="opts3" id="optBg"></div>
+        <div class="tabs4" id="stTabs" role="tablist" aria-label="Pengaturan gaya">
+          <button class="pill" type="button" role="tab" data-sttab="tata">Tata letak</button>
+          <button class="pill" type="button" role="tab" data-sttab="bingkai">Bingkai</button>
+          <button class="pill" type="button" role="tab" data-sttab="warna">Warna</button>
+          <button class="pill" type="button" role="tab" data-sttab="kanvas">Kanvas</button>
+        </div>
+        <div class="stpanel" id="stPanel" role="tabpanel"></div>
         <div class="row2">
           <button class="btn" id="backEdit" type="button">← Ubah tulisan</button>
           <button class="btn yellow" id="toResult" type="button">Selesai →</button>
@@ -218,21 +219,26 @@
       </div>
     </div>
 
-    <!-- LAYAR 10 -->
+    <!-- LAYAR 10: Hasil -->
     <div class="cv resultview" id="v-result" hidden>
-      <div class="stage"><div class="card3x2 framed" id="rsPreview"></div><p class="cap">Pratinjau hasil · PNG 2400 px</p></div>
+      <div class="stage"><div class="pvframe framed" id="rsPreview"></div></div>
       <div class="ctrls">
         <h1>Tulisanmu sudah jadi.</h1>
         <button class="btn yellow big" id="btnPng" type="button">Unduh PNG</button>
-        <button class="btn" id="btnSave" type="button">Simpan ke galeri karya</button>
+        <div class="row2 tight">
+          <button class="btn" id="btnShare" type="button">Bagikan</button>
+          <button class="btn" id="btnEmail" type="button">Kirim ke email</button>
+        </div>
         <div class="qrbox">
           <div class="qr" id="qr" role="img" aria-label="Kode QR simulasi"></div>
-          <div><b>Kirim ke ponsel</b><p>Pindai kode ini dengan kamera ponselmu untuk membawa hasilnya.</p><p class="fine">QR hanya simulasi (berisi alamat prototipe).</p></div>
+          <div><b>Kirim ke ponsel</b><p>Pindai untuk membawa hasilnya.</p><p class="fine">QR: contoh rekaan</p></div>
         </div>
-        <button class="btn big" type="button" data-go="shop">Pasang di produk →</button>
-        <p class="fine">Hasil unduhan untuk penggunaan personal. Penggunaan di luar layanan memerlukan lisensi.</p>
-        <button class="linkbtn" type="button" data-go="license">Lihat aturan lisensi</button>
-        <p class="msg" id="pngMsg" role="status" hidden></p>
+        <div class="branch3">
+          <button class="bcard" type="button" data-rs="galeri"><span class="ico" data-icon="people"></span><b>Pamerkan di galeri</b><small>Tampilkan karyamu ke pengunjung lain.</small></button>
+          <button class="bcard" type="button" data-rs="shop"><span class="ico" data-icon="bag"></span><b>Pasang di produk</b><small>Cetak di kaos, tote bag, dan lainnya.</small></button>
+          <button class="bcard" type="button" data-rs="license"><span class="ico" data-icon="handshake"></span><b>Pakai untuk brand</b><small>Lisensi untuk penggunaan komersial.</small></button>
+        </div>
+        <p class="fine">Hasil unduhan untuk penggunaan personal. Penggunaan komersial memerlukan lisensi.</p>
       </div>
     </div>
   </section>
@@ -433,9 +439,22 @@
     <p class="fine">Di iPad: bila tidak terunduh, tahan gambar lalu pilih Simpan ke Foto.</p>
   </div>
 </div>
+<!-- Kirim ke email (simulasi, alamat tidak disimpan) -->
+<div class="sheet-scrim" id="mailScrim"></div>
+<div class="pngmodal mailsheet" id="mailSheet" role="dialog" aria-modal="true" aria-label="Kirim ke email" aria-hidden="true">
+  <div class="pm-head"><b>Kirim ke email</b><button class="close" id="mailClose" type="button" aria-label="Tutup"><span class="ico" data-icon="close"></span></button></div>
+  <form id="mailForm" novalidate>
+    <label for="mailInput">Alamat email</label>
+    <input id="mailInput" type="email" inputmode="email" autocomplete="off" placeholder="nama@contoh.com">
+    <p class="ferr" id="mailErr" role="alert" hidden></p>
+    <p class="msg" id="mailOk" role="status" hidden>Terkirim (contoh rekaan)</p>
+    <button class="btn yellow" id="mailSend" type="submit">Kirim</button>
+    <p class="fine">Simulasi: tidak ada email yang dikirim dan alamatmu tidak disimpan.</p>
+  </form>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastTxt"></span><button class="linkbtn" id="toastLink" type="button" data-go="galeri">Lihat galeri</button></div>
 
-<script src="data.js?v=20261222b"></script>
-<script src="script.js?v=20261222b"></script>
+<script src="data.js?v=20261223a"></script>
+<script src="script.js?v=20261223a"></script>
 </body>
 </html>

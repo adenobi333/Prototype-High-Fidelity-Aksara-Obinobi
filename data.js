@@ -300,9 +300,14 @@ const OBI = {
   PRACTICE: ['k', 'o', 'p', 'i'],
 
   /* Gaya hasil (layar 9) */
-  STYLE_DEFAULT: { layout: 'satu', size: 70, bg: 'polos' },
-  LAYOUTS: [ { id: 'satu', label: 'Satu baris' }, { id: 'tumpuk', label: 'Bertumpuk' }, { id: 'bingkai', label: 'Berbingkai' } ],
-  BGS: [ { id: 'polos', label: 'Polos' }, { id: 'garis', label: 'Garis' }, { id: 'titik', label: 'Titik' } ],
+  STYLE_DEFAULT: { tataLetak: 'horizontal', ukuran: 1, bingkai: { aktif: false, gaya: 'satu', warna: '#C4295D' }, warnaAksara: '#C4295D',
+                   latar: { tipe: 'polos', warna: '#FEF9D0', transparan: false }, rasio: '1:1' },
+  TATA_LETAK: [ { id: 'horizontal', label: 'Horizontal' }, { id: 'vertikal', label: 'Vertikal' }, { id: 'kotak', label: 'Kotak' }, { id: 'melingkar', label: 'Melingkar' } ],
+  BINGKAI: [ { id: 'satu', label: 'Satu garis' }, { id: 'dua', label: 'Dua garis' }, { id: 'organik', label: 'Garis organik' } ],
+  POLA: [ { id: 'polos', label: 'Polos' }, { id: 'garis', label: 'Garis' }, { id: 'titik', label: 'Titik' } ],
+  RASIO: [ { id: '1:1', label: '1:1', sub: 'Persegi' }, { id: '4:5', label: '4:5', sub: 'Potret' }, { id: '9:16', label: 'Cerita 9:16', sub: 'Layar penuh' } ],
+  SWATCHES: [ { c: '#C4295D', n: 'Magenta' }, { c: '#FFD43B', n: 'Kuning' }, { c: '#FEF9D0', n: 'Krem' },
+              { c: '#251A1F', n: 'Hitam' }, { c: '#FFFFFF', n: 'Putih' }, { c: '#5B0F3A', n: 'Ungu tua' } ],
   WATERMARK: 'dibuat dengan Aksara Obinobi · @aksara.obinobi',
 
   /* ---------- SHOP (layar 11–14) ----------

@@ -48,7 +48,8 @@ const findLetter = id => ALL.find(l => l.typed === id);
 
 /* ---------- state (memori saja) ---------- */
 const fresh = () => ({ tab: 'vokal', cs: 'kecil', letter: 'a', cell: null,
-  create: { tokens: [], cap: 0, num: false, practice: false, style: { ...D.STYLE_DEFAULT }, gallery: [], savedKey: '' },
+  create: { tokens: [], cap: 0, num: false, practice: false, style: JSON.parse(JSON.stringify(D.STYLE_DEFAULT)), gallery: [], savedKey: '' },
+  flow: '',
   shop: { product: 'kaos', size: 'M', color: 'putih', qty: 1, cart: [], seq: 0, pay: 'kasir', name: '', nameEdited: false, order: null },
   comm: { sort: 'baru', liked: {}, reg: {}, join: { name: '', email: '', minat: ['belajar'], done: null, err: {} } },
   collab: { need: '', brand: '', contact: '', email: '', msg: '', done: false, err: {} } });
@@ -1073,19 +1074,17 @@ let kbBuilt = false, bubT = 0, bubAt = 0, repT = 0, repI = 0;
 const lblOf = d => (d.t === 'q' ? 'ʔ' : d.lat);
 /* Mahkota vokal digambar sebagai SVG dari kontur font (opentype.js): tidak bergantung pada metrik baris tiap browser
    (di Safari iPad pemotongan berbasis line-height meleset). Kontur dipotong dari puncak tinta sampai ujung mahkota (+ sedikit napas). */
-let crownFont = null;
+let otFont = null, fontP = null;
 function crownSVG(t, ch) {
-  const ids = shapeOT(crownFont, t), P = crownFont.glyphs.get(ids[0]).getPath(0, 0, 1000), bb = P.getBoundingBox();
+  const ids = shapeOT(otFont, t), P = otFont.glyphs.get(ids[0]).getPath(0, 0, 1000), bb = P.getBoundingBox();
   const x0 = bb.x1 - 20, w = bb.x2 - bb.x1 + 40, y0 = bb.y1 - 25, h = ch * 1000 + 50;
   return `<svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" style="width:${(w / 1000).toFixed(4)}em;height:${(h / 1000).toFixed(4)}em" aria-hidden="true" focusable="false"><path fill="currentColor" d="${P.toPathData(2)}"/></svg>`;
 }
 function fillCrowns() {
-  if (!crownFont) return;
+  if (!otFont) return;
   $$('.cb[data-t]').forEach(n => { if (!n.firstChild) n.innerHTML = crownSVG(n.dataset.t, +n.dataset.ch); });
 }
-loadLib(D.LIB.opentype, () => !!window.opentype)
-  .then(() => fetch('obinobi.otf')).then(r => r.arrayBuffer())
-  .then(b => { crownFont = window.opentype.parse(b); fillCrowns(); }).catch(() => {});
+ensureFont().catch(() => {});
 function mkKey(o) {
   // tombol vokal: hanya MAHKOTA aksara (tanpa cincin/dasar). Wadah ber-overflow hidden, glyph digeser per vokal (D.KEYS[].crown).
   const kids = [o.crown !== undefined
@@ -1313,14 +1312,17 @@ function renderKbView() { if (!kbBuilt) buildKb(); refreshKb(false); }
 const createView = () => ({ gaya: 'style', hasil: 'result' }[cur.arg] || 'kb');
 
 /* ==========================================================================
-   KOMPOSISI — SATU fungsi untuk pratinjau (layar 9, 10) dan ekspor PNG
+   KOMPOSISI — SATU mesin untuk pratinjau (layar 9, 10), ekspor PNG, thumbnail galeri (dan nanti Toko/Kolaborasi).
+   renderKomposisi(tokens, gaya, opsi) → string SVG. Hanya <rect>, <path>, <text>, <circle> (tanpa foreignObject).
+   Aksara digambar dari kontur font (opentype.js), sehingga hasil unduhan identik dengan pratinjau di perangkat apa pun.
+   Satuan tata letak: em (1 em = ukuran huruf F). Semua penempatan memakai KOTAK TINTA, bukan kotak font.
    ========================================================================== */
-const CW = 2400, CH = 1600, INK = '#c4295d', CREAM = '#fef9d0', SOFT = '#5b4650';
+const INK = '#c4295d', CREAM = '#fef9d0', SOFT = '#5b4650';
 const SYS = 'system-ui, -apple-system, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function adv100(text) { const m = $('#mz'); m.textContent = text; return m.getBoundingClientRect().width; }
 
-/* Suku kata untuk tata letak Bertumpuk (satu kata): vokal menutup suku kata, konsonan tanpa vokal melekat ke suku sebelumnya.
+/* Suku kata: vokal menutup suku kata, konsonan tanpa vokal melekat ke suku sebelumnya (angka dan tanda baca = satu sel sendiri).
    BUTUH KONFIRMASI ADE: aturan pemecahan suku kata ini. */
 function syllabify(tokens) {
   const out = []; let pend = null;
@@ -1334,154 +1336,22 @@ function syllabify(tokens) {
   flush();
   return out;
 }
-function komposisi(tokens, st) {
-  const typed = typedOf(tokens).replace(/ +/g, ' ').trim();
-  const words = typed.split(' ');
-  let lines = [typed];
-  if (st.layout === 'tumpuk') {
-    if (words.length > 1) lines = words;
-    else { const t = tokens.filter((k, i, a) => !(k.t === ' ')); lines = syllabify(t); if (!lines.length) lines = [typed]; }
-  }
-  const bing = st.layout === 'bingkai';
-  const frame = bing ? { x: 200, y: 150, w: 2000, h: 1060, r: 70 } : null;
-  const box = bing ? { w: 2000 * .8, h: 1060 * .68, cx: 1200, cy: 680 } : { w: CW * .84, h: CH * .58, cx: 1200, cy: 700 };
-  const LS = 1.3, TOP = .927, BOT = .118;
-  const w100 = lines.map(adv100), maxw = Math.max(1, ...w100), n = lines.length;
-  const fit = Math.min(box.w / maxw * 100, box.h / ((n - 1) * LS + TOP + BOT));
-  const F = Math.max(8, Math.min(fit * st.size / 100, 1100));
-  const H = (n - 1) * LS * F + (TOP + BOT) * F, b0 = box.cy - H / 2 + TOP * F;
-  return {
-    bg: st.bg, frame, caption: latin(typed), capY: 1400,
-    lines: lines.map((t, i) => { const w = w100[i] * F / 100; return { text: t, F, w, x: (CW - w) / 2, base: b0 + i * LS * F }; })
-  };
-}
-function bgSvg(bg) {
-  let s = '';
-  if (bg === 'garis') for (let y = 120; y < CH; y += 110) s += `<rect x="0" y="${y}" width="${CW}" height="4" fill="${INK}" fill-opacity=".17"/>`;
-  if (bg === 'titik') for (let y = 100; y < CH; y += 130) for (let x = 100; x < CW; x += 130) s += `<circle cx="${x}" cy="${y}" r="8" fill="${INK}" fill-opacity=".3"/>`;
-  return s;
-}
-const lstyle = color => "font-family:Obinobi;font-feature-settings:'liga' 1,'dlig' 1;font-variant-ligatures:common-ligatures discretionary-ligatures;letter-spacing:0;line-height:1;white-space:pre;text-align:center;color:" + color + ';margin:0;';
-/* satu baris aksara di dalam SVG (dipakai Create dan Shop) */
-function foLine(l, color) {
-  const pad = Math.round(l.F * .3), top = l.base - 1.1 * l.F;
-  return `<foreignObject x="${Math.round(l.x - pad)}" y="${Math.round(top)}" width="${Math.ceil(l.w + 2 * pad)}" height="${Math.ceil(1.5 * l.F)}">` +
-    `<div xmlns="http://www.w3.org/1999/xhtml" style="${lstyle(color)}font-size:${l.F.toFixed(2)}px;padding-top:${(.35 * l.F).toFixed(2)}px;">${esc(l.text)}</div></foreignObject>`;
-}
-function komposisiSVG(g, o = {}) {
-  const full = !o.thumb;
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CW} ${CH}" width="${o.px ? CW : '100%'}" height="${o.px ? CH : '100%'}" preserveAspectRatio="xMidYMid meet">`;
-  if (o.fontB64) s += `<defs><style>@font-face{font-family:'Obinobi';src:url(data:font/otf;base64,${o.fontB64}) format('opentype');}</style></defs>`;
-  s += `<rect width="${CW}" height="${CH}" fill="${CREAM}"/>` + bgSvg(g.bg);
-  if (g.frame) s += `<rect x="${g.frame.x}" y="${g.frame.y}" width="${g.frame.w}" height="${g.frame.h}" rx="${g.frame.r}" fill="none" stroke="${INK}" stroke-width="16"/>`;
-  g.lines.forEach(l => { s += foLine(l, INK); });
-  if (full) {
-    s += `<text x="${CW / 2}" y="${g.capY}" text-anchor="middle" font-family='${SYS}' font-weight="700" font-size="76" fill="${SOFT}">${esc(g.caption)}</text>`;
-    s += `<text x="${CW / 2}" y="1530" text-anchor="middle" font-family='${SYS}' font-weight="600" font-size="44" fill="${SOFT}" fill-opacity=".75">${esc(D.WATERMARK)}</text>`;
-  }
-  return s + '</svg>';
-}
-const geoNow = () => komposisi(S.create.tokens, S.create.style);
 
-/* ---------- layar 9: pilih gaya ---------- */
-function renderStyleView() {
-  const C = S.create, st = C.style;
-  $('#stPreview').innerHTML = komposisiSVG(geoNow());
-  const mk = (box, list, key, thumb) => {
-    box.innerHTML = '';
-    list.forEach(o => box.append(el('button', { class: 'opt', type: 'button', 'data-opt': key, 'data-v': o.id, 'aria-pressed': st[key] === o.id ? 'true' : 'false' },
-      el('span', { class: 'th', html: thumb(o) }), o.label)));
-  };
-  const keep = typed => ({ ...st, ...typed });
-  mk($('#optLayout'), D.LAYOUTS, 'layout', o => komposisiSVG(komposisi(C.tokens, keep({ layout: o.id, bg: 'polos', size: 70 })), { thumb: true }));
-  mk($('#optBg'), D.BGS, 'bg', o => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CW} ${CH}"><rect width="${CW}" height="${CH}" fill="${CREAM}"/>${bgSvg(o.id)}</svg>`);
-  const r = $('#sizeRange'); r.value = st.size; r.style.setProperty('--fill', ((st.size - 30) / 70 * 100) + '%'); $('#sizeOut').textContent = st.size + '%';
+const cloneStyle = st => JSON.parse(JSON.stringify(st));
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const colorOf = (c, d) => (HEX.test(c || '') ? c : d);
+/* gaya lengkap dengan nilai bawaan (aman bila ada bidang yang hilang) */
+function gayaLengkap(g) {
+  const d = D.STYLE_DEFAULT, x = g || {};
+  return { tataLetak: x.tataLetak || d.tataLetak, ukuran: clamp(+x.ukuran || d.ukuran, .2, 1),
+    bingkai: { ...d.bingkai, ...(x.bingkai || {}) }, warnaAksara: colorOf(x.warnaAksara, d.warnaAksara),
+    latar: { ...d.latar, ...(x.latar || {}) }, rasio: ({ '1:1': 1, '4:5': 1, '9:16': 1 })[x.rasio] ? x.rasio : d.rasio };
 }
-function paintOpts() {
-  const st = S.create.style;
-  $$('.opt').forEach(b => b.setAttribute('aria-pressed', st[b.dataset.opt] === b.dataset.v ? 'true' : 'false'));
-  $('#stPreview').innerHTML = komposisiSVG(geoNow());
-}
-$('#sizeRange').addEventListener('input', e => {
-  const v = +e.target.value; S.create.style.size = v; e.target.style.setProperty('--fill', ((v - 30) / 70 * 100) + '%'); $('#sizeOut').textContent = v + '%';
-  $('#stPreview').innerHTML = komposisiSVG(geoNow());
-});
-$('#backEdit').addEventListener('click', () => go('create'));
-$('#toResult').addEventListener('click', () => go('create', 'hasil'));
+/* ukuran kanvas logis (lebar 2400) dan ukuran ekspor PNG */
+const ukuranKanvas = r => ({ w: 2400, h: { '1:1': 2400, '4:5': 3000, '9:16': 4267 }[r] || 2400 });
+const ukuranEkspor = r => ({ w: 1080, h: { '1:1': 1080, '4:5': 1350, '9:16': 1920 }[r] || 1080 });
 
-/* ---------- layar 10: hasil ---------- */
-const sigOf = () => JSON.stringify([S.create.tokens, S.create.style]);
-function paintSave() {
-  const b = $('#btnSave'), done = S.create.savedKey === sigOf();
-  b.disabled = done; b.textContent = done ? 'Tersimpan ✓' : 'Simpan ke galeri karya';
-}
-function loadLib(urls, test) {
-  if (test()) return Promise.resolve();
-  const list = [].concat(urls);                      // lib/ lokal dulu, CDN sebagai cadangan
-  const one = url => new Promise((res, rej) => {
-    const s = document.createElement('script'); s.src = url; s.async = true;
-    s.onload = () => (test() ? res() : rej(new Error('lib'))); s.onerror = () => rej(new Error('net'));
-    document.head.append(s);
-  });
-  return list.reduce((p, u) => p.catch(() => (test() ? undefined : one(u))), Promise.reject()).then(() => { if (!test()) throw new Error('lib'); });
-}
-async function renderQR(box = $('#qr'), data = location.href.split('#')[0]) {
-  box.textContent = 'memuat…';
-  try {
-    await loadLib(D.LIB.qr, () => typeof window.qrcode === 'function');
-    const q = window.qrcode(0, 'M'); q.addData(data); q.make();
-    box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
-  } catch (_) { box.textContent = 'QR perlu internet'; }
-}
-function renderResultView() {
-  $('#rsPreview').innerHTML = komposisiSVG(geoNow());
-  $('#pngMsg').hidden = true;
-  paintSave(); renderQR();
-}
-function toast(msg, link = true) {
-  const t = $('#toast'); $('#toastTxt').textContent = msg; $('#toastLink').hidden = !link; t.hidden = false;
-  clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 4200);
-}
-function saveToGallery() {
-  const C = S.create; if (!hasText() || C.savedKey === sigOf()) return false;
-  C.gallery.push({ id: 'k' + (C.gallery.length + 1), text: latin(typedOf(cleanToks(C.tokens))), tokens: cleanToks(C.tokens), style: { ...C.style },
-    thumb: komposisiSVG(geoNow(), { thumb: true }) });
-  C.savedKey = sigOf(); paintSave();
-  return true;
-}
-$('#btnSave').addEventListener('click', () => { if (saveToGallery()) toast('Tersimpan ke galeri karya'); });
-
-/* ---------- ekspor PNG ---------- */
-let fontB64 = null;
-async function getFontB64() {
-  if (fontB64) return fontB64;
-  const buf = await (await fetch('obinobi.otf')).arrayBuffer();
-  let bin = ''; const u = new Uint8Array(buf);
-  for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
-  return (fontB64 = btoa(bin));
-}
-const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('img')); i.src = src; });
-const toBlob = c => new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('blob'))), 'image/png'));
-async function rasterSVG(svg, w = CW, h = CH) {
-  const img = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const x = c.getContext('2d'); x.drawImage(img, 0, 0, w, h);
-  return c;                                              // toBlob melempar bila kanvas "tainted" → lanjut ke cadangan
-}
-/* Uji: apakah ligatur dlig muncul pada jalur SVG? Bandingkan lebar tinta "ngi" dengan lebar maju terukur di halaman. */
-async function ligatureOK(b64) {
-  const F = 400, A = adv100('ngi') * F / 100, B = (adv100('n') + adv100('g') + adv100('i')) * F / 100;
-  if (B - A < .18 * A) return true;                      // tidak bisa dibedakan: percaya
-  const g = { bg: 'polos', frame: null, caption: '', capY: 0, lines: [{ text: 'ngi', F, w: A, x: 300, base: 900 }] };
-  const c = await rasterSVG(komposisiSVG(g, { thumb: true, fontB64: b64 }));
-  const d = c.getContext('2d').getImageData(0, 0, CW, CH).data; let x0 = 1e9, x1 = -1;
-  for (let y = 300; y < 1100; y += 2) for (let x = 0; x < CW; x += 1) {
-    const i = (y * CW + x) * 4; if (d[i + 2] < 150 && d[i] > 150) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
-  }
-  if (x1 < 0) return false;
-  return (x1 - x0) < (A + B) / 2 - 20;
-}
-/* Cadangan: render dengan opentype.js (fitur liga dan dlig diterapkan sendiri dari tabel GSUB font). */
+/* Membentuk ligatur: fitur liga dan dlig diterapkan sendiri dari tabel GSUB font (opentype.js tidak melakukannya). */
 function shapeOT(font, text) {
   let ids = [...text].map(ch => font.charToGlyphIndex(ch));
   const gsub = font.tables.gsub; if (!gsub) return ids;
@@ -1508,59 +1378,433 @@ function shapeOT(font, text) {
   });
   return ids;
 }
-async function renderOpenType(g) {
-  await loadLib(D.LIB.opentype, () => !!window.opentype);
-  const font = window.opentype.parse(await (await fetch('obinobi.otf')).arrayBuffer());
-  const c = document.createElement('canvas'); c.width = CW; c.height = CH; const x = c.getContext('2d');
-  x.fillStyle = CREAM; x.fillRect(0, 0, CW, CH);
-  if (g.bg === 'garis') { x.fillStyle = INK; x.globalAlpha = .17; for (let y = 120; y < CH; y += 110) x.fillRect(0, y, CW, 4); x.globalAlpha = 1; }
-  if (g.bg === 'titik') { x.fillStyle = INK; x.globalAlpha = .3; for (let y = 100; y < CH; y += 130) for (let xx = 100; xx < CW; xx += 130) { x.beginPath(); x.arc(xx, y, 8, 0, 7); x.fill(); } x.globalAlpha = 1; }
-  if (g.frame) { const f = g.frame; x.strokeStyle = INK; x.lineWidth = 16; x.beginPath(); x.moveTo(f.x + f.r, f.y); x.arcTo(f.x + f.w, f.y, f.x + f.w, f.y + f.h, f.r); x.arcTo(f.x + f.w, f.y + f.h, f.x, f.y + f.h, f.r); x.arcTo(f.x, f.y + f.h, f.x, f.y, f.r); x.arcTo(f.x, f.y, f.x + f.w, f.y, f.r); x.closePath(); x.stroke(); }
-  g.lines.forEach(l => {
-    let px = l.x; const k = l.F / font.unitsPerEm;
-    shapeOT(font, l.text).forEach(id => { const gl = font.glyphs.get(id); const p = gl.getPath(px, l.base, l.F); p.fill = INK; p.draw(x); px += gl.advanceWidth * k; });
+
+/* ---------- font untuk mesin (dimuat sekali, di-cache) ---------- */
+function ensureFont() {
+  if (!fontP) fontP = loadLib(D.LIB.opentype, () => !!window.opentype).then(() => fetch('obinobi.otf')).then(r => r.arrayBuffer())
+    .then(b => { otFont = window.opentype.parse(b); fillCrowns(); onFontReady(); });
+  return fontP;
+}
+function onFontReady() { if (cur.name === 'create' && createView() !== 'kb') renderCreate(); }
+
+/* metrik satu suku kata: kontur (satuan 1000 per em, titik asal = awal baris dasar), kotak tinta dan lebar, dalam em; y positif ke bawah */
+const MET = new Map();
+function metrikSuku(teks) {
+  let m = MET.get(teks); if (m) return m;
+  const path = new window.opentype.Path(); let x = 0;
+  shapeOT(otFont, teks).forEach(id => {
+    const g = otFont.glyphs.get(id), p = g.getPath(x, 0, 1000);
+    path.commands.push(...p.commands); x += g.advanceWidth * 1000 / otFont.unitsPerEm;
   });
-  x.textAlign = 'center'; x.fillStyle = SOFT; x.font = `700 76px ${SYS}`; x.fillText(g.caption, CW / 2, g.capY);
-  x.globalAlpha = .75; x.font = `600 44px ${SYS}`; x.fillText(D.WATERMARK, CW / 2, 1530); x.globalAlpha = 1;
-  return x.canvas;
+  let bb = path.commands.length ? path.getBoundingBox() : null;
+  if (!bb || ![bb.x1, bb.x2, bb.y1, bb.y2].every(isFinite)) bb = { x1: 0, x2: x || 300, y1: -300, y2: 0 };
+  m = { d: path.toPathData(1), x1: bb.x1 / 1000, x2: bb.x2 / 1000, y1: bb.y1 / 1000, y2: bb.y2 / 1000, w: (bb.x2 - bb.x1) / 1000, h: (bb.y2 - bb.y1) / 1000 };
+  m.cx = (m.x1 + m.x2) / 2;
+  MET.set(teks, m); return m;
+}
+
+/* token → kata → sel (satu suku kata = satu sel) */
+function sel(tokens) {
+  const words = []; let cur = [];
+  const push = () => { if (cur.length) { words.push(cur); cur = []; } };
+  tokens.forEach(k => { if (k.t === ' ') push(); else cur.push(k); });
+  push();
+  return words.map(w => {
+    const cells = syllabify(w).map(s => metrikSuku(s));
+    return { cells, w: cells.reduce((a, c) => a + c.w, 0) + GX * (cells.length - 1), y1: Math.min(...cells.map(c => c.y1)), y2: Math.max(...cells.map(c => c.y2)) };
+  });
+}
+const GX = .05, GY = .03, SPW = .45;      // celah antar sel (em): mendatar, tegak, spasi antar kata
+
+/* ---------- empat tata letak. Masing-masing mengembalikan { items } (em, pusat komposisi = 0,0) atau null bila tidak muat ----------
+   item = { m, ax, ay, rot }: titik jangkar (tengah tinta, garis dasar) dan putaran dalam derajat */
+function layHorizontal(words, bw, bh) {
+  const lines = [];
+  for (const wd of words) {
+    if (wd.w > bw) return null;
+    const l = lines[lines.length - 1];
+    if (l && l.w + SPW + wd.w <= bw) { l.words.push(wd); l.w += SPW + wd.w; }
+    else lines.push({ words: [wd], w: wd.w });
+  }
+  let H = GY * (lines.length - 1);
+  lines.forEach(l => { l.y1 = Math.min(...l.words.map(w => w.y1)); l.y2 = Math.max(...l.words.map(w => w.y2)); H += l.y2 - l.y1; });
+  if (H > bh) return null;
+  const items = []; let y = -H / 2;
+  lines.forEach(l => {
+    const base = y - l.y1; let x = -l.w / 2;
+    l.words.forEach((wd, wi) => {
+      wd.cells.forEach((c, ci) => { items.push({ m: c, ax: x + c.w / 2, ay: base, rot: 0 }); x += c.w + (ci < wd.cells.length - 1 ? GX : 0); });
+      if (wi < l.words.length - 1) x += SPW;
+    });
+    y += l.y2 - l.y1 + GY;
+  });
+  return { items };
+}
+function layVertikal(words, bw, bh) {
+  const CG = .08, cols = [];
+  const hOf = wd => wd.cells.reduce((a, c) => a + c.h, 0) + GY * (wd.cells.length - 1);
+  for (const wd of words) {
+    const hw = hOf(wd); if (hw > bh) return null;
+    const c = cols[cols.length - 1];
+    if (c && c.h + SPW + hw <= bh) { c.words.push(wd); c.h += SPW + hw; }
+    else cols.push({ words: [wd], h: hw });
+  }
+  cols.forEach(c => { c.w = Math.max(...c.words.map(wd => Math.max(...wd.cells.map(k => k.w)))); });
+  const W = cols.reduce((a, c) => a + c.w, 0) + CG * (cols.length - 1);
+  if (W > bw) return null;
+  const items = []; let x = W / 2;                                    // kolom pertama di kanan
+  cols.forEach(c => {
+    const cx = x - c.w / 2; let y = -c.h / 2;
+    c.words.forEach((wd, wi) => {
+      wd.cells.forEach((k, ki) => { items.push({ m: k, ax: cx, ay: y - k.y1, rot: 0 }); y += k.h + (ki < wd.cells.length - 1 ? GY : 0); });
+      if (wi < c.words.length - 1) y += SPW;
+    });
+    x -= c.w + CG;
+  });
+  return { items };
+}
+function layKotak(words, bw, bh) {
+  const seq = [];
+  words.forEach((wd, i) => { if (i) seq.push(null); wd.cells.forEach(c => seq.push(c)); });
+  const n = seq.length, cw = Math.max(...seq.filter(Boolean).map(c => c.w)), ch = Math.max(...seq.filter(Boolean).map(c => c.h));
+  let best = null;
+  for (let c = 1; c <= n; c++) {
+    const r = Math.ceil(n / c), W = c * cw + (c - 1) * GX, H = r * ch + (r - 1) * GY, d = Math.abs(W - H) / Math.max(W, H);
+    if (!best || d < best.d - 1e-9) best = { c, r, W, H, d };
+  }
+  if (best.W > bw || best.H > bh) return null;
+  const items = [];
+  seq.forEach((cell, i) => {
+    if (!cell) return;
+    const row = Math.floor(i / best.c), col = i % best.c, inRow = row === best.r - 1 ? n - row * best.c : best.c;
+    const x0 = -(inRow * cw + (inRow - 1) * GX) / 2;                 // baris terakhir yang tidak penuh dipusatkan
+    const cx = x0 + col * (cw + GX) + cw / 2, cy = -best.H / 2 + row * (ch + GY) + ch / 2;
+    items.push({ m: cell, ax: cx, ay: cy - (cell.y1 + cell.y2) / 2, rot: 0 });
+  });
+  return { items };
+}
+/* Melingkar: mulai jam 12 searah jarum jam, dasar aksara ke pusat, mahkota ke luar. Kata terlalu panjang → lingkaran penuh,
+   sisanya masuk lingkaran dalam (jari-jari berkurang tinggi sel + celah). Kata pendek membentuk busur. */
+function layMelingkar(words, R) {
+  const all = words.flatMap(w => w.cells), Y1 = Math.min(...all.map(c => c.y1)), Y2 = Math.max(...all.map(c => c.y2)), HM = Y2 - Y1;
+  const wmax = Math.max(...all.map(c => c.w));
+  if (R <= wmax / 2) return null;
+  let Ro = Math.sqrt(R * R - (wmax / 2) ** 2);                    // sudut luar sel tidak melewati R
+  const rings = []; let wi = 0, ci = 0;                           // posisi di kata ke-wi, sel ke-ci
+  const TAU = Math.PI * 2;
+  while (wi < words.length) {
+    const ri = Ro - HM; if (ri < .45) return null;
+    const rm = ri + .2 * HM, dth = c => (c.w + GX) / rm, dsp = SPW / rm;
+    const ring = { Ro, rb: Ro + Y1, cells: [], used: 0 };          // cells: { m, a (lebar sudut), gap (celah sebelum) }
+    while (wi < words.length) {
+      const wd = words[wi], rest = wd.cells.slice(ci), gap = ring.cells.length ? dsp : 0;
+      const need = gap + rest.reduce((s, c) => s + dth(c), 0);
+      if (ring.used + need <= TAU + 1e-9) {
+        rest.forEach((c, k) => ring.cells.push({ m: c, a: dth(c), gap: k === 0 ? gap : 0 }));
+        ring.used += need; wi++; ci = 0; continue;
+      }
+      if (ring.cells.length) break;                                 // tidak muat: kata pindah ke lingkaran dalam
+      for (; ci < wd.cells.length; ci++) {                          // satu kata lebih panjang dari lingkaran penuh: dipotong per sel
+        const c = wd.cells[ci]; if (ring.used + dth(c) > TAU + 1e-9) break;
+        ring.cells.push({ m: c, a: dth(c), gap: 0 }); ring.used += dth(c);
+      }
+      if (ci >= wd.cells.length) { wi++; ci = 0; continue; }
+      break;
+    }
+    rings.push(ring); Ro -= HM + GY * 2;
+  }
+  const items = [];
+  rings.forEach((ring, k) => {
+    const last = k === rings.length - 1, slack = last ? 1 : TAU / ring.used;   // lingkaran penuh dirapikan agar rata
+    let th = 0;
+    ring.cells.forEach(c => {
+      th += c.gap * slack;
+      const mid = th + c.a * slack / 2; th += c.a * slack;
+      items.push({ m: c.m, ax: ring.rb * Math.sin(mid), ay: -ring.rb * Math.cos(mid), rot: mid * 180 / Math.PI });
+    });
+  });
+  return { items, HM };
+}
+
+/* cari ukuran huruf F (px) terbesar yang muat; ukuran = pecahan dari maksimum; tata letak disusun ulang pada setiap ukuran */
+function susun(words, tata, iw, ih, ukuran) {
+  const run = F => {
+    if (tata === 'horizontal') return layHorizontal(words, iw / F, ih / F);
+    if (tata === 'vertikal') return layVertikal(words, iw / F, ih / F);
+    if (tata === 'kotak') return layKotak(words, iw / F, ih / F);
+    return layMelingkar(words, Math.min(iw, ih) / 2 / F);
+  };
+  let lo = 2, hi = Math.max(iw, ih) * 1.2;
+  if (tata === 'melingkar') {                                       // batas ukuran glyph agar busur pendek tetap terlihat melengkung
+    const all = words.flatMap(w => w.cells), HM = Math.max(...all.map(c => c.y2)) - Math.min(...all.map(c => c.y1));
+    hi = Math.min(hi, MELING_CAP * Math.min(iw, ih) / 2 / HM);
+  }
+  if (run(lo) === null) return { F: lo, lay: { items: [] } };
+  for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (run(mid)) lo = mid; else hi = mid; }
+  let F = lo * clamp(ukuran, .2, 1), lay = run(F);
+  for (let i = 0; !lay && i < 40; i++) { F *= .97; lay = run(F); }
+  return { F, lay: lay || { items: [] } };
+}
+/* BUTUH KONFIRMASI ADE: batas ukuran glyph Melingkar = tinggi glyph maksimum 42% dari jari-jari. Ade yang menguji. */
+const MELING_CAP = .42;
+
+/* ---------- bingkai ---------- */
+function bingkaiSVG(W, H, b) {
+  const fi = W * .04, col = colorOf(b.warna, INK), sw = W * .006;
+  if (b.gaya === 'dua') {
+    const g = W * .017;
+    return `<rect x="${fi}" y="${fi}" width="${W - 2 * fi}" height="${H - 2 * fi}" fill="none" stroke="${col}" stroke-width="${sw}"/>` +
+      `<rect x="${fi + g}" y="${fi + g}" width="${W - 2 * (fi + g)}" height="${H - 2 * (fi + g)}" fill="none" stroke="${col}" stroke-width="${sw * .5}"/>`;
+  }
+  if (b.gaya === 'organik') {                                       // garis seperti pensil: titik-titik bergetar (acak bertumpu benih tetap), ujung bulat
+    const pass = (seed, wd, op) => {
+      const rnd = mulberry32(seed), J = W * .0032, step = W * .022, pts = [];
+      const edge = (x0, y0, x1, y1) => { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.round(L / step));
+        for (let i = 0; i < n; i++) { const t = i / n; pts.push([x0 + (x1 - x0) * t + (rnd() - .5) * 2 * J, y0 + (y1 - y0) * t + (rnd() - .5) * 2 * J]); } };
+      edge(fi, fi, W - fi, fi); edge(W - fi, fi, W - fi, H - fi); edge(W - fi, H - fi, fi, H - fi); edge(fi, H - fi, fi, fi);
+      pts.push([pts[0][0] + (rnd() - .5) * J * 2, pts[0][1] + (rnd() - .5) * J * 2 - W * .004]);
+      return `<path d="M${pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')}" fill="none" stroke="${col}" stroke-width="${wd.toFixed(1)}" stroke-opacity="${op}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    };
+    return pass(11, sw * .9, 1) + pass(29, sw * .45, .65);
+  }
+  return `<rect x="${fi}" y="${fi}" width="${W - 2 * fi}" height="${H - 2 * fi}" fill="none" stroke="${col}" stroke-width="${sw}"/>`;
+}
+function polaSVG(W, H, tipe, col) {
+  let s = '';
+  if (tipe === 'garis') for (let y = W * .05; y < H; y += W * .046) s += `<rect x="0" y="${y.toFixed(1)}" width="${W}" height="${(W * .0017).toFixed(1)}" fill="${col}" fill-opacity=".17"/>`;
+  if (tipe === 'titik') for (let y = W * .042; y < H; y += W * .054) for (let x = W * .042; x < W; x += W * .054) s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(W * .0033).toFixed(1)}" fill="${col}" fill-opacity=".3"/>`;
+  return s;
+}
+
+/* ---------- SATU fungsi untuk semua keluaran ----------
+   opsi: { w, h (ukuran piksel keluaran), caption = true, watermark = true, transparan (menimpa gaya), tanpaBingkai = false, pos: {x, y} untuk <svg> bersarang } */
+function renderKomposisi(tokens, gaya, opsi = {}) {
+  const st = gayaLengkap(gaya), { w: W, h: H } = ukuranKanvas(st.rasio);
+  const caption = opsi.caption !== false, wm = opsi.watermark !== false;
+  const transp = opsi.transparan !== undefined ? opsi.transparan : st.latar.transparan;
+  const ink = st.warnaAksara, bing = st.bingkai.aktif && !opsi.tanpaBingkai;
+  const ow = opsi.w ? opsi.w : '100%', oh = opsi.h ? opsi.h : '100%';
+  const pos = opsi.pos ? ` x="${opsi.pos.x}" y="${opsi.pos.y}"` : '';
+  let s = `<svg xmlns="http://www.w3.org/2000/svg"${pos} viewBox="0 0 ${W} ${H}" width="${ow}" height="${oh}" preserveAspectRatio="xMidYMid meet">`;
+  if (!transp) {
+    s += `<rect width="${W}" height="${H}" fill="${colorOf(st.latar.warna, CREAM)}"/>`;
+    s += polaSVG(W, H, st.latar.tipe, ink);
+  }
+  const ts = cleanToks(tokens || []);
+  if (!otFont) {                                                     // font belum siap: tampilkan "memuat…", lalu digambar ulang
+    ensureFont().catch(() => {});
+    return s + `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-family='${SYS}' font-weight="700" font-size="${W * .05}" fill="${ink}" fill-opacity=".6">memuat…</text></svg>`;
+  }
+  const pad = bing ? W * .09 : W * .07, cp = caption ? W * .07 : 0, wz = wm ? W * .045 : 0;
+  const ix = pad, iy = pad, iw = W - 2 * pad, ih = H - 2 * pad - cp - wz;
+  if (ts.length) {
+    const { F, lay } = susun(sel(ts), st.tataLetak, iw, ih, st.ukuran);
+    const cx = ix + iw / 2, cy = iy + ih / 2, k = F / 1000;
+    s += `<g fill="${ink}">`;
+    lay.items.forEach(it => {
+      s += `<path transform="translate(${(cx + it.ax * F).toFixed(1)} ${(cy + it.ay * F).toFixed(1)})${it.rot ? ` rotate(${it.rot.toFixed(2)})` : ''} scale(${k.toFixed(5)}) translate(${(-it.m.cx * 1000).toFixed(1)} 0)" d="${it.m.d}"/>`;
+    });
+    s += '</g>';
+  }
+  if (bing) s += bingkaiSVG(W, H, st.bingkai);
+  const tc = transp ? ink : SOFT;
+  if (caption && ts.length) {
+    let t = latin(typedOf(ts)); if (t.length > 44) t = t.slice(0, 43) + '…';
+    const fs = Math.min(W * .036, iw / (t.length * .6));
+    s += `<text x="${W / 2}" y="${(H - pad - wz - cp * .28).toFixed(1)}" text-anchor="middle" font-family='${SYS}' font-weight="700" font-size="${fs.toFixed(1)}" fill="${tc}">${esc(t)}</text>`;
+  }
+  if (wm) s += `<text x="${W / 2}" y="${(H - pad - wz * .3).toFixed(1)}" text-anchor="middle" font-family='${SYS}' font-weight="600" font-size="${(W * .018).toFixed(1)}" fill="${tc}" fill-opacity=".75">${esc(D.WATERMARK)}</text>`;
+  return s + '</svg>';
+}
+
+/* kotak pratinjau mengikuti rasio kanvas dan muat di panggungnya */
+function fitFrame(node) {
+  const st = gayaLengkap(S.create.style), r = ukuranKanvas(st.rasio), box = node.parentElement;
+  const narrow = innerWidth < 700, aw = box.clientWidth, ah = narrow ? Math.max(260, innerHeight * .52) : box.clientHeight;
+  if (!aw || !ah) return;
+  const k = Math.min(aw / r.w, ah / r.h);
+  node.style.width = Math.floor(r.w * k) + 'px'; node.style.height = Math.floor(r.h * k) + 'px';
+  node.classList.toggle('checker', gayaLengkap(S.create.style).latar.transparan);
+}
+function paintPreview(node) {
+  node.innerHTML = renderKomposisi(S.create.tokens, S.create.style);
+  fitFrame(node);
+}
+addEventListener('resize', () => { if (cur.name === 'create') { const n = createView() === 'style' ? $('#stPreview') : createView() === 'result' ? $('#rsPreview') : null; if (n) fitFrame(n); } });
+
+const lstyle = color => "font-family:Obinobi;font-feature-settings:'liga' 1,'dlig' 1;font-variant-ligatures:common-ligatures discretionary-ligatures;letter-spacing:0;line-height:1;white-space:pre;text-align:center;color:" + color + ';margin:0;';
+/* satu baris aksara di dalam SVG (dipakai Create dan Shop) */
+function foLine(l, color) {
+  const pad = Math.round(l.F * .3), top = l.base - 1.1 * l.F;
+  return `<foreignObject x="${Math.round(l.x - pad)}" y="${Math.round(top)}" width="${Math.ceil(l.w + 2 * pad)}" height="${Math.ceil(1.5 * l.F)}">` +
+    `<div xmlns="http://www.w3.org/1999/xhtml" style="${lstyle(color)}font-size:${l.F.toFixed(2)}px;padding-top:${(.35 * l.F).toFixed(2)}px;">${esc(l.text)}</div></foreignObject>`;
+}
+/* ---------- layar 9: pilih gaya (empat tab) ---------- */
+const sigOf = () => JSON.stringify([S.create.tokens, S.create.style]);
+let stTab = 'tata';
+const sw = (c, on, act, name, dis) => `<button class="sw" type="button" data-act="${act}" data-v="${c}" aria-pressed="${on}" aria-label="${name}"${dis ? ' disabled' : ''} style="--c:${c}"></button>`;
+const swRow = (act, cur_, dis) => `<div class="swrow" role="group">${D.SWATCHES.map(x => sw(x.c, cur_.toLowerCase() === x.c.toLowerCase(), act, x.n, dis)).join('')}</div>`;
+const thumbOf = (over, o = {}) => {                                  // thumbnail memakai mesin yang sama
+  const base = cloneStyle(D.STYLE_DEFAULT), st = { ...base, ...over, bingkai: { ...base.bingkai, ...(over.bingkai || {}) }, latar: { ...base.latar, ...(over.latar || {}) } };
+  return renderKomposisi(S.create.tokens, st, { caption: false, watermark: false, ...o });
+};
+const optBtn = (act, id, label, thumb, on, dis) => `<button class="opt" type="button" data-act="${act}" data-v="${id}" aria-pressed="${on}"${dis ? ' disabled' : ''}><span class="th sq">${thumb}</span>${label}</button>`;
+const toggleBtn = (act, label, on) => `<button class="switch" type="button" data-act="${act}" aria-pressed="${on}"><span class="knob"></span>${label}</button>`;
+function stPanelHTML() {
+  const st = gayaLengkap(S.create.style), L = st.latar;
+  if (stTab === 'tata') return `<div class="opts4">${D.TATA_LETAK.map(o => optBtn('tata', o.id, o.label, thumbOf({ tataLetak: o.id }), st.tataLetak === o.id)).join('')}</div>` +
+    `<p class="eyebrow">Ukuran</p><div class="sizebar"><input type="range" id="sizeRange" min="20" max="100" step="1" value="${Math.round(st.ukuran * 100)}" style="--fill:${(st.ukuran * 100 - 20) / 80 * 100}%" aria-label="Ukuran tulisan"><output id="sizeOut">${Math.round(st.ukuran * 100)}%</output></div>`;
+  if (stTab === 'bingkai') return toggleBtn('bingOn', 'Pakai bingkai', st.bingkai.aktif) +
+    `<div class="opts3">${D.BINGKAI.map(o => optBtn('bingGaya', o.id, o.label, thumbOf({ tataLetak: st.tataLetak, warnaAksara: st.warnaAksara, bingkai: { aktif: true, gaya: o.id, warna: st.bingkai.warna } }), st.bingkai.gaya === o.id, !st.bingkai.aktif)).join('')}</div>` +
+    `<p class="eyebrow">Warna bingkai</p>${swRow('bingWarna', st.bingkai.warna, !st.bingkai.aktif)}`;
+  if (stTab === 'warna') return `<p class="eyebrow">Warna aksara</p>${swRow('ink', st.warnaAksara)}` +
+    `<p class="eyebrow">Warna latar</p>${swRow('bg', L.warna, L.transparan)}` +
+    toggleBtn('trans', 'Latar transparan', L.transparan) +
+    `<p class="eyebrow">Pola latar</p><div class="seg3">${D.POLA.map(o => `<button class="pill" type="button" data-act="pola" data-v="${o.id}" aria-pressed="${L.tipe === o.id}"${L.transparan ? ' disabled' : ''}>${o.label}</button>`).join('')}</div>` +
+    (L.transparan ? '<p class="fine">Pola dimatikan saat latar transparan.</p>' : '');
+  return `<div class="opts3">${D.RASIO.map(o => { const r = ukuranKanvas(o.id), k = 44 / Math.max(r.w, r.h);
+    return `<button class="opt ratio" type="button" data-act="rasio" data-v="${o.id}" aria-pressed="${st.rasio === o.id}"><span class="rbox"><i style="width:${Math.round(r.w * k)}px;height:${Math.round(r.h * k)}px"></i></span>${o.label}<small>${o.sub}</small></button>`; }).join('')}</div>` +
+    `<p class="fine">Unduhan: ${(() => { const e = ukuranEkspor(st.rasio); return e.w + ' × ' + e.h + ' px'; })()}.</p>`;
+}
+function renderStyleView() {
+  $$('#stTabs .pill').forEach(b => { const on = b.dataset.sttab === stTab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+  $('#stPanel').innerHTML = stPanelHTML();
+  paintPreview($('#stPreview'));
+}
+function stChange(fn) { fn(S.create.style); S.create.style = gayaLengkap(S.create.style); renderStyleView(); }
+$('#stTabs').addEventListener('click', e => { const b = e.target.closest('[data-sttab]'); if (!b) return; stTab = b.dataset.sttab; renderStyleView(); });
+$('#stPanel').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const v = b.dataset.v;
+  switch (b.dataset.act) {
+    case 'tata': return stChange(s => { s.tataLetak = v; });
+    case 'bingOn': return stChange(s => { s.bingkai.aktif = !s.bingkai.aktif; });
+    case 'bingGaya': return stChange(s => { s.bingkai.gaya = v; });
+    case 'bingWarna': return stChange(s => { s.bingkai.warna = v; });
+    case 'ink': return stChange(s => { s.warnaAksara = v; });
+    case 'bg': return stChange(s => { s.latar.warna = v; });
+    case 'trans': return stChange(s => { s.latar.transparan = !s.latar.transparan; });
+    case 'pola': return stChange(s => { s.latar.tipe = v; });
+    case 'rasio': return stChange(s => { s.rasio = v; });
+  }
+});
+$('#stPanel').addEventListener('input', e => {
+  if (e.target.id !== 'sizeRange') return;
+  const v = +e.target.value; S.create.style.ukuran = v / 100;
+  e.target.style.setProperty('--fill', ((v - 20) / 80 * 100) + '%'); $('#sizeOut').textContent = v + '%';
+  paintPreview($('#stPreview'));
+});
+$('#backEdit').addEventListener('click', () => go('create'));
+$('#toResult').addEventListener('click', () => { if (S.flow === 'shop') { S.flow = ''; go('shop', 'personalisasi'); } else go('create', 'hasil'); });
+
+function loadLib(urls, test) {
+  if (test()) return Promise.resolve();
+  const list = [].concat(urls);                      // lib/ lokal dulu, CDN sebagai cadangan
+  const one = url => new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = url; s.async = true;
+    s.onload = () => (test() ? res() : rej(new Error('lib'))); s.onerror = () => rej(new Error('net'));
+    document.head.append(s);
+  });
+  return list.reduce((p, u) => p.catch(() => (test() ? undefined : one(u))), Promise.reject()).then(() => { if (!test()) throw new Error('lib'); });
+}
+async function renderQR(box = $('#qr'), data = location.href.split('#')[0]) {
+  box.textContent = 'memuat…';
+  try {
+    await loadLib(D.LIB.qr, () => typeof window.qrcode === 'function');
+    const q = window.qrcode(0, 'M'); q.addData(data); q.make();
+    box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  } catch (_) { box.textContent = 'QR perlu internet'; }
+}
+function renderResultView() {
+  paintPreview($('#rsPreview'));
+  renderQR();
+  pngCache = null; if (otFont) pngPromise();                         // siapkan PNG lebih dulu agar tombol Bagikan tetap dalam gerakan pengguna
+}
+function toast(msg, link = true) {
+  const t = $('#toast'); $('#toastTxt').textContent = msg; $('#toastLink').hidden = !link; t.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 4200);
+}
+function saveToGallery() {
+  const C = S.create; if (!hasText() || C.savedKey === sigOf()) return false;
+  const toks = cleanToks(C.tokens), style = cloneStyle(C.style);
+  C.gallery.push({ id: 'k' + (C.gallery.length + 1), text: latin(typedOf(toks)), tokens: toks, style,
+    thumb: otFont ? renderKomposisi(toks, style, { w: 600, h: 600, caption: false, watermark: false }) : '' });
+  C.savedKey = sigOf();
+  return true;
+}
+
+/* ---------- ekspor PNG: berasal dari renderKomposisi yang sama dengan pratinjau ---------- */
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('img')); i.src = src; });
+const toBlob = c => new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('blob'))), 'image/png'));
+async function rasterSVG(svg, w, h) {
+  const img = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  c.getContext('2d').drawImage(img, 0, 0, w, h);                  // kanvas awalnya transparan → PNG menyimpan alfa
+  return c;
 }
 async function makePNG() {
-  try { await document.fonts.load('100px Obinobi', 'ooobi'); } catch (_) {}
-  const g = geoNow(), b64 = await getFontB64();
-  try {
-    if (await ligatureOK(b64)) {
-      const blob = await toBlob(await rasterSVG(komposisiSVG(g, { fontB64: b64, px: true })));
-      return { blob, how: 'SVG dengan font tertanam' };
-    }
-  } catch (_) { /* lanjut ke cadangan */ }
-  const blob = await toBlob(await renderOpenType(g));
-  return { blob, how: 'opentype.js (ligatur dihitung dari font)' };
+  await ensureFont();
+  const st = S.create.style, { w, h } = ukuranEkspor(gayaLengkap(st).rasio);
+  const svg = renderKomposisi(S.create.tokens, st, { w, h });
+  const blob = await toBlob(await rasterSVG(svg, w, h));
+  console.info(`[png] ${w} × ${h}, ${Math.round(blob.size / 1024)} KB`);
+  return { blob, w, h };
 }
 window.__obiExport = makePNG;          // untuk uji
-window.__obiExportOT = async () => ({ blob: await toBlob(await renderOpenType(geoNow())), how: 'ot' });
+let pngCache = null;
+function pngPromise() {
+  const key = sigOf();
+  if (!pngCache || pngCache.key !== key) { const p = makePNG(); pngCache = { key, p }; p.catch(() => { if (pngCache && pngCache.p === p) pngCache = null; }); }
+  return pngCache.p;
+}
+const pngName = () => 'obinobi-' + (latin(typedOf(S.create.tokens).trim()).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tulisan') + '.png';
+function openPng(blob) {
+  const url = URL.createObjectURL(blob), img = $('#pngImg');
+  if (img._u) URL.revokeObjectURL(img._u);
+  img._u = url; img.src = url;
+  const a = $('#pngSave'); a.href = url; a.download = pngName();
+  $('#pngModal').classList.add('open'); $('#pngScrim').classList.add('open'); $('#pngModal').setAttribute('aria-hidden', 'false'); root.classList.add('lock');
+}
 $('#btnPng').addEventListener('click', async () => {
-  const b = $('#btnPng'), msg = $('#pngMsg'); b.disabled = true; b.textContent = 'Membuat PNG…';
-  try {
-    const { blob, how } = await makePNG();
-    const url = URL.createObjectURL(blob), img = $('#pngImg');
-    if (img._u) URL.revokeObjectURL(img._u);
-    img._u = url; img.src = url;
-    const slug = latin(typedOf(S.create.tokens).trim()).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tulisan';
-    const a = $('#pngSave'); a.href = url; a.download = 'obinobi-' + slug + '.png';
-    $('#pngModal').classList.add('open'); $('#pngScrim').classList.add('open'); $('#pngModal').setAttribute('aria-hidden', 'false'); root.classList.add('lock');
-    msg.textContent = `PNG 2400 × 1600 siap. Metode render: ${how}.`; msg.className = 'msg'; msg.hidden = false;
-  } catch (err) {
-    msg.textContent = 'PNG gagal dibuat di perangkat ini. Ambil tangkapan layar pratinjau sebagai cadangan.'; msg.className = 'msg err'; msg.hidden = false;
-  }
+  const b = $('#btnPng'); b.disabled = true; b.textContent = 'Membuat PNG…';
+  try { openPng((await pngPromise()).blob); }
+  catch (err) { console.warn('[png] gagal', err); toast('PNG gagal dibuat di perangkat ini. Ambil tangkapan layar pratinjau.', false); }
   b.disabled = false; b.textContent = 'Unduh PNG';
+});
+$('#btnShare').addEventListener('click', async () => {
+  try {
+    const { blob } = await pngPromise(), f = new File([blob], pngName(), { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Tulisan Aksara Obinobi' }); return; }
+    openPng(blob);                                                   // tanpa Web Share: tampilkan PNG agar bisa disimpan lalu dibagikan manual
+  } catch (err) { if (err && err.name === 'AbortError') return; console.warn('[share]', err); toast('Tidak bisa membagikan di perangkat ini.', false); }
 });
 function closePng() { $('#pngModal').classList.remove('open'); $('#pngScrim').classList.remove('open'); $('#pngModal').setAttribute('aria-hidden', 'true'); root.classList.remove('lock'); }
 $('#pngClose').addEventListener('click', closePng); $('#pngScrim').addEventListener('click', closePng);
 
-/* ---------- opsi gaya (delegasi) ---------- */
-document.addEventListener('click', e => {
-  const b = e.target.closest('.opt'); if (!b) return;
-  S.create.style[b.dataset.opt] = b.dataset.v; paintOpts();
+/* ---------- kirim ke email: SIMULASI (alamat tidak disimpan dan tidak dikirim ke mana pun) ---------- */
+function openMail() {
+  $('#mailInput').value = ''; $('#mailErr').hidden = true; $('#mailOk').hidden = true; $('#mailSend').disabled = false; $('#mailInput').disabled = false;
+  $('#mailSheet').classList.add('open'); $('#mailScrim').classList.add('open'); $('#mailSheet').setAttribute('aria-hidden', 'false'); root.classList.add('lock');
+}
+function closeMail() {
+  $('#mailSheet').classList.remove('open'); $('#mailScrim').classList.remove('open'); $('#mailSheet').setAttribute('aria-hidden', 'true');
+  $('#mailInput').value = ''; if (!$('#pngModal').classList.contains('open')) root.classList.remove('lock');
+}
+$('#btnEmail').addEventListener('click', openMail);
+$('#mailClose').addEventListener('click', closeMail); $('#mailScrim').addEventListener('click', closeMail);
+$('#mailForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('#mailInput').value.trim(), err = $('#mailErr');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { err.textContent = 'Alamat email belum benar. Contoh: nama@contoh.com'; err.hidden = false; $('#mailOk').hidden = true; return; }
+  err.hidden = true; $('#mailOk').hidden = false; $('#mailInput').value = ''; $('#mailInput').disabled = true; $('#mailSend').disabled = true;   // tidak disimpan
+});
+
+/* ---------- tiga cabang di layar Hasil ---------- */
+$('#v-result').addEventListener('click', e => {
+  const b = e.target.closest('[data-rs]'); if (!b) return;
+  if (b.dataset.rs === 'galeri') { if (saveToGallery()) toast('Karyamu ditambahkan ke galeri', false); S.comm.sort = 'baru'; go('komunitas', 'galeri'); }
+  else if (b.dataset.rs === 'shop') { S.flow = ''; go('shop'); }
+  else go('license');
 });
 
 function renderCreate() {
