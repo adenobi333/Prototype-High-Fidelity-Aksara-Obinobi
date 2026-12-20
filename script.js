@@ -359,7 +359,7 @@ function measure(force) {
   G.key = key; G.vw = innerWidth;
   G.hh = $('#top').offsetHeight || 64;
   root.style.setProperty('--vh', G.vh + 'px');
-  if (screen === 'awal') { layoutAwal(); frame(); }
+  if (screen === 'awal') { layoutAwal(); frame(); aksenFit(); }
 }
 
 /* PRNG ber-seed: latar selalu sama */
@@ -377,18 +377,45 @@ function typedBg(f, o) {
   const cons = D.CONSONANTS.map(c => c.typed).filter(t => t !== 'q');
   const vows = ['a', 'i', 'u', 'e', 'o', 'a', 'i', 'u', 'eee', 'euu', 'ooo'];
   const layer = el('div', { class: 'bgtext', 'aria-hidden': 'true' });
-  let y = 0;
-  while (y < LHt + base) {
-    const row = el('div', { class: 'bgrow' }); let x = 0, rh = 0;
-    row.style.marginLeft = (-pick([.1, .3, .5, .7, .2, .6]) * base).toFixed(0) + 'px';
-    while (x < LW + base * 1.5) {
+  // penyebaran tanpa tabrakan: lingkaran tinta dari D.BG_INK [lebarMaju, geserX, geserY, radius] (em). Besar dulu, lalu sedang, lalu kecil.
+  const cell = base, grid = new Map(), placed = [];
+  const key = (i, j) => i + ',' + j;
+  // kembalikan celah terkecil ke tetangga (≥ 0 bila bebas), atau −1 bila bertabrakan
+  const free = (cx, cy, r) => {
+    const reach = Math.ceil((r + base * .7) / cell), ci = Math.floor(cx / cell), cj = Math.floor(cy / cell);
+    let best = 1e9;
+    for (let i = ci - reach; i <= ci + reach; i++) for (let j = cj - reach; j <= cj + reach; j++) {
+      const g = grid.get(key(i, j)); if (!g) continue;
+      for (const q of g) { const gap = Math.hypot(cx - q.cx, cy - q.cy) - r - q.r; if (gap < .04 * Math.min(r, q.r)) return -1; if (gap < best) best = gap; }
+    }
+    return best;
+  };
+  // BUTUH KONFIRMASI ADE: lingkaran tabrakan dikecilkan sedikit (TIGHT) karena tinta aksara lebih sempit dari lingkaran pembatasnya; 1 = persis spesifikasi.
+  const TIGHT = o.tight || .92;
+  let total = 0;
+  for (const mult of [1.15, 1, .9]) {
+    const s = base * mult; let fail = 0;
+    while (fail < 300 && total < 600) {
+      // calon terbaik: ambil beberapa calon acak, pilih yang paling rapat ke tetangganya
       let form = pick(cons) + pick(vows); if (rnd() < .22) form = cap(form);
       const ink = D.BG_INK[form]; if (!ink) continue;
-      const s = base * pick([.9, 1, 1, 1.15]);
-      const n = aks(form, 'bgt'); n.style.fontSize = s.toFixed(1) + 'px'; n.style.width = (ink[0] + .05).toFixed(3) + 'em';
-      row.append(n); x += (ink[0] + .05) * s; rh = Math.max(rh, s * 1.05);
+      const r = ink[3] * s * TIGHT; let cx = 0, cy = 0, bg = Infinity, ok = false;
+      for (let t = 0; t < 24; t++) {
+        const x = -r * .6 + rnd() * (LW + r * 1.2), y = -r * .6 + rnd() * (LHt + r * 1.2), g = free(x, y, r);
+        if (g >= 0 && (!ok || g < bg)) { bg = g; cx = x; cy = y; ok = true; }
+      }
+      if (!ok) { fail++; continue; }
+      fail = 0; total++;
+      const rec = { cx, cy, r }, k = key(Math.floor(cx / cell), Math.floor(cy / cell));
+      (grid.get(k) || grid.set(k, []).get(k)).push(rec); placed.push(rec);
+      // rotasi: 80% −40°…+40°, 20% 40°…120° (positif atau negatif); diputar di sekitar PUSAT TINTA
+      const deg = rnd() < .8 ? (rnd() * 80 - 40) : (40 + rnd() * 80) * (rnd() < .5 ? -1 : 1);
+      const n = aks(form, 'bgt'), w = ink[0] * s;
+      n.style.cssText = `font-size:${s.toFixed(1)}px;width:${w.toFixed(1)}px;height:${s.toFixed(1)}px;` +
+        `left:${(cx - w / 2 - ink[1] * s).toFixed(1)}px;top:${(cy - s / 2 - ink[2] * s).toFixed(1)}px;` +
+        `transform-origin:calc(50% + ${(ink[1] * s).toFixed(1)}px) calc(50% + ${(ink[2] * s).toFixed(1)}px);transform:rotate(${deg.toFixed(1)}deg)`;
+      layer.append(n);
     }
-    layer.append(row); y += rh * .98;
   }
   f.append(layer);
 }
@@ -545,14 +572,43 @@ function aksenSudut(host, opsi) {
   });
   host.classList.add('has-aksen'); host.prepend(box);
 }
+const MOTIF_EXT = {};                                                 // ekstensi yang berhasil diingat per berkas
 function motifFig(m) {
   const box = el('div', { class: 'pimg' });
+  const exts = D.IMAGES.ext || ['.jpg'];
   const img = new Image(); img.alt = m.cap; img.decoding = 'async';
-  img.onload = () => { box.classList.add('ada'); box.append(img); };
-  img.src = m.file;                                              // bila belum ada: bingkai kosong, tata letak tetap
+  let i = 0, cur = '';
+  const tryNext = () => {
+    if (MOTIF_EXT[m.base] !== undefined) cur = MOTIF_EXT[m.base];
+    else if (i < exts.length) cur = exts[i++];
+    else return;                                                 // semua gagal: bingkai tetap kosong
+    img.src = m.base + cur;
+  };
+  img.onload = () => { MOTIF_EXT[m.base] = cur; box.classList.add('ada'); box.append(img); aksenFit(); };
+  img.onerror = () => { delete MOTIF_EXT[m.base]; tryNext(); };
+  tryNext();
   return el('figure', { class: 'photo' }, box, el('figcaption', {}, m.cap));
 }
-
+/* Aksen tidak boleh memotong teks maupun foto: ukur, geser ke tepi terdekat, sembunyikan bila masih berpotongan */
+function aksenFit() {
+  const host = $('#cp2'); if (!host || !host.offsetWidth) return;
+  const avoid = ['.cp-text', '.strip .photo', '.cp-close'].flatMap(q => $$(q, host)).map(n => n.getBoundingClientRect());
+  const pad = 6, hit = (r) => avoid.some(a => r.left < a.right + pad && r.right > a.left - pad && r.top < a.bottom + pad && r.bottom > a.top - pad);
+  $$('.aksen .ak', host).forEach(n => {
+    n.style.display = ''; n.style.marginLeft = n.style.marginRight = n.style.marginTop = n.style.marginBottom = '';
+    const kanan = n.style.right !== '', bawah = n.style.bottom !== '', hr = host.getBoundingClientRect();
+    let k = 0;
+    while (hit(n.getBoundingClientRect()) && k < 60) {                // dorong ke sudut terdekat, 12 px per langkah
+      k++;
+      if (kanan) n.style.marginRight = (-12 * k) + 'px'; else n.style.marginLeft = (-12 * k) + 'px';
+      if (bawah) n.style.marginBottom = (-12 * k) + 'px'; else n.style.marginTop = (-12 * k) + 'px';
+      const r = n.getBoundingClientRect();
+      if (r.right < hr.left || r.left > hr.right || r.bottom < hr.top || r.top > hr.bottom) break;
+    }
+    const r = n.getBoundingClientRect(), keluar = r.right < hr.left + 4 || r.left > hr.right - 4 || r.bottom < hr.top + 4 || r.top > hr.bottom - 4;
+    if (hit(r) || keluar) n.style.display = 'none';
+  });
+}
 /* Diagram artikulasi: enam pose berganti-ganti (mulut-N.svg + aksara-N.svg bertumpuk) */
 const POSE = { i: 0, timers: [], rt: 0, visible: false, started: false };
 function poseSrc(kind, i) { return D.IMAGES.diagramDir + kind + '-' + (i + 1) + '.svg'; }
@@ -617,6 +673,7 @@ function buildCerita() {
   $('#cStrip').append(...D.IMAGES.motif.map(motifFig));
   aksenSudut($('#cp2'), { set: 'cerita', sudut: 'kanan-atas' });
   aksenSudut($('#cp2'), { set: 'cerita', sudut: 'kiri-bawah' });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(aksenFit); requestAnimationFrame(aksenFit);
   $('#cClose').textContent = C.p2.close; $('#cCta').textContent = C.p2.cta;
 }
 
@@ -626,8 +683,8 @@ function buildCerita() {
 function buildRules() {
   const box = $('#rules'); box.innerHTML = '';
   const wordb = (w, note, cls) => el('div', { class: 'wordb' + (cls ? ' ' + cls : '') }, aks(w), el('small', {}, latin(w)), note && el('small', { class: 'muted' }, note));
-  const piece = p => (p.hl || p.solo)
-    ? el('div', { class: 'piece boxed' }, el('span', { class: 'hlbox ' + (p.hl ? 'hl' : 'solo') }, aks(p.t)), el('small', {}, latin(p.t)))
+  const piece = (p, plain) => (p.hl || p.solo || plain)
+    ? el('div', { class: 'piece boxed' }, el('span', { class: 'hlbox ' + (p.hl ? 'hl' : p.solo ? 'solo' : 'plain') }, aks(p.t)), el('small', {}, latin(p.t)))
     : el('div', { class: 'piece' }, aks(p.t), el('small', {}, latin(p.t)));
   D.RULES.forEach(r => {
     let demo;
@@ -635,12 +692,12 @@ function buildRules() {
       demo = el('div', { class: 'demo col' },
         el('div', { class: 'prow' }, r.letters.map(t => piece({ t }))),
         el('span', { class: 'op' }, '↓'),
-        el('div', { class: 'prow' }, r.groups.map(piece)),
+        el('div', { class: 'prow' }, r.groups.map(g => piece(g, true))),
         el('div', { class: 'legend' }, r.legend.map(l => el('span', { class: 'lg ' + l.cls }, l.txt))),
         el('span', { class: 'op' }, '='), wordb(r.word));
     } else if (r.parts) {
       const kids = [];
-      r.parts.forEach((p, i) => { if (i) kids.push(el('span', { class: 'op' }, '+')); kids.push(piece(p)); });
+      r.parts.forEach((p, i) => { if (i) kids.push(el('span', { class: 'op' }, '+')); kids.push(piece(p, r.parts.some(x => x.hl || x.solo))); });
       kids.push(el('span', { class: 'op' }, '='), wordb(r.word));
       demo = el('div', { class: 'demo' }, kids);
     } else if (r.examples) {
@@ -2000,4 +2057,17 @@ async function init() {
 window.__obi = { get S() { return S; }, go, parseLatin };   // hanya untuk pengujian otomatis
 init();
 
+/* Uji pengembang: tambahkan ?uji=1 pada URL. Membandingkan ejaan hasil Latin kata contoh dengan ejaan biasa (larik eja). */
+if (/[?&]uji=1/.test(location.search)) {
+  const norm = t => latin(t).toLowerCase().replace(/ô/g, 'o').replace(/è/g, 'e').replace(/ê/g, 'e').replace(/ʔ/g, 'k');
+  const salah = [];
+  [...D.VOWELS, ...D.CONSONANTS].forEach(L => (L.words || []).forEach((w, i) => {
+    const e = (L.eja || [])[i];
+    if (e === undefined) salah.push(`${L.typed}: "${w}" tidak punya ejaan pembanding (eja)`);
+    else if (norm(w) !== e) salah.push(`${L.typed}: "${w}" → "${latin(w)}" (setelah normalisasi "${norm(w)}") ≠ "${e}"`);
+  }));
+  console.info('[uji=1] kata contoh diperiksa; ketidakcocokan: ' + salah.length);
+  salah.forEach(x => console.warn('[uji=1] ' + x));
+}
 })();
+

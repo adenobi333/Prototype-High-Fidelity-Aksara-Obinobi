@@ -115,10 +115,12 @@ const OBI = {
   IMAGES: {
     diagramDir: 'images/',
     diagramAspect: '1196 / 915',
+    /* Ekstensi dicoba berurutan (GitHub Pages membedakan huruf besar/kecil). */
+    ext: ['.jpg', '.jpeg', '.JPG', '.JPEG', '.png', '.PNG', '.webp'],
     motif: [
-      { file: 'images/motif-songket-limar-palembang.jpg', cap: 'Motif songket selendang limar, Palembang' },
-      { file: 'images/motif-ukiran-upuleru-maluku.jpg',   cap: 'Motif ukiran kayu arca leluhur Upuleru, Maluku' },
-      { file: 'images/motif-wayang-kulit-jawa.jpg',       cap: 'Motif wayang kulit, Jawa' }
+      { base: 'images/motif-songket-limar-palembang', cap: 'Motif songket selendang limar, Palembang' },
+      { base: 'images/motif-ukiran-upuleru-maluku',   cap: 'Motif ukiran kayu arca leluhur Upuleru, Maluku' },
+      { base: 'images/motif-wayang-kulit-jawa',       cap: 'Motif wayang kulit, Jawa' }
     ]
   },
 
@@ -202,43 +204,43 @@ const OBI = {
   /* ---------- Delapan vokal ----------
      KATA CONTOH: pelafalannya perlu kuhitung ulang (validasi linguistik). */
   VOWELS: [
-    { typed: 'a',   ipa: 'a', name: 'A',            words: ['ayam', 'sama'] },
-    { typed: 'i',   ipa: 'i', name: 'I',            words: ['ikan', 'kita'] },
-    { typed: 'u',   ipa: 'u', name: 'U',            words: ['ular', 'buku'] },
-    { typed: 'o',   ipa: 'o', name: 'O',            words: ['komodo', 'toko'] },
-    { typed: 'e',   ipa: 'e', name: 'E',            words: ['lele', 'sate'] },
-    { typed: 'eee', ipa: 'ɛ', name: 'È', sub: 'e taling',  words: ['kaleeeng', 'beeebeeeq'] },
-    { typed: 'euu', ipa: 'ə', name: 'Ê', sub: 'e pepet',   words: ['seuumut', 'euumpat'] },
-    { typed: 'ooo', ipa: 'ɔ', name: 'Ô', sub: 'o terbuka', words: ['kooodooq', 'ooobat'] }
+    { typed: 'a',   ipa: 'a', name: 'A',            words: ['ayam', 'sama'], eja: ['ayam', 'sama'] },
+    { typed: 'i',   ipa: 'i', name: 'I',            words: ['ikan', 'kita'], eja: ['ikan', 'kita'] },
+    { typed: 'u',   ipa: 'u', name: 'U',            words: ['ular', 'buku'], eja: ['ular', 'buku'] },
+    { typed: 'o',   ipa: 'o', name: 'O',            words: ['komodo', 'toko'], eja: ['komodo', 'toko'] },
+    { typed: 'e',   ipa: 'e', name: 'E',            words: ['lele', 'sate'], eja: ['lele', 'sate'] },
+    { typed: 'eee', ipa: 'ɛ', name: 'È', sub: 'e taling',  words: ['kaleeeng', 'beeebeeeq'], eja: ['kaleng', 'bebek'] },
+    { typed: 'euu', ipa: 'ə', name: 'Ê', sub: 'e pepet',   words: ['seuumut', 'euumpat'], eja: ['semut', 'empat'] },
+    { typed: 'ooo', ipa: 'ɔ', name: 'Ô', sub: 'o terbuka', words: ['kooodoooq', 'ooobat'], eja: ['kodok', 'obat'] }
   ],
 
   /* ---------- 23 konsonan ----------
      label = keterangan pada kartu/tombol. KATA CONTOH: pelafalan perlu kuhitung ulang.
      Glotal (q) = bunyi /ʔ/ di akhir kata seperti "bapak", "tidak". */
   CONSONANTS: [
-    { typed: 'p',  label: 'p',          name: 'P',  ipa: 'p',  words: ['pagi', 'sapu'] },
-    { typed: 'b',  label: 'b',          name: 'B',  ipa: 'b',  words: ['buku', 'baju'] },
-    { typed: 'm',  label: 'm',          name: 'M',  ipa: 'm',  words: ['mata', 'muka'] },
-    { typed: 'k',  label: 'k',          name: 'K',  ipa: 'k',  words: ['kopi', 'kaca'] },
-    { typed: 'kh', label: 'kh / x / q', name: 'KH', ipa: 'x',  words: ['khas', 'akhir'] },
-    { typed: 'g',  label: 'g',          name: 'G',  ipa: 'g',  words: ['gigi', 'gula'] },
-    { typed: 'ng', label: 'ng',         name: 'NG', ipa: 'ŋ',  words: ['bunga', 'angin'] },
-    { typed: 't',  label: 't',          name: 'T',  ipa: 't',  words: ['tiga', 'batu'] },
-    { typed: 'd',  label: 'd',          name: 'D',  ipa: 'd',  words: ['dua', 'dada'] },
-    { typed: 'n',  label: 'n',          name: 'N',  ipa: 'n',  words: ['nasi', 'mana'] },
-    { typed: 'c',  label: 'c',          name: 'C',  ipa: 'tʃ', words: ['cinta', 'cuci'] },
-    { typed: 'j',  label: 'j',          name: 'J',  ipa: 'dʒ', words: ['jari', 'jalan'] },
-    { typed: 'ny', label: 'ny',         name: 'NY', ipa: 'ɲ',  words: ['nyala', 'bunyi'] },
-    { typed: 's',  label: 's',          name: 'S',  ipa: 's',  words: ['susu', 'sapi'] },
-    { typed: 'sy', label: 'sy',         name: 'SY', ipa: 'ʃ',  words: ['syukur', 'masyarakat'] },
-    { typed: 'z',  label: 'z',          name: 'Z',  ipa: 'z',  words: ['zaman', 'azan'] },
-    { typed: 'h',  label: 'h',          name: 'H',  ipa: 'h',  words: ['hari', 'rumah'] },
-    { typed: 'l',  label: 'l',          name: 'L',  ipa: 'l',  words: ['lagu', 'malam'] },
-    { typed: 'w',  label: 'w',          name: 'W',  ipa: 'w',  words: ['waktu', 'sawah'] },
-    { typed: 'r',  label: 'r',          name: 'R',  ipa: 'r',  words: ['roti', 'rasa'] },
-    { typed: 'y',  label: 'y',          name: 'Y',  ipa: 'j',  words: ['payung', 'yoyo'] },
-    { typed: 'f',  label: 'f / v',      name: 'F',  ipa: 'f',  words: ['foto', 'fajar'] },
-    { typed: 'q',  label: 'glotal',     name: 'Glotal', ipa: 'ʔ', words: ['bapaq', 'tidaq'] }
+    { typed: 'p',  label: 'p',          name: 'P',  ipa: 'p',  words: ['pagi', 'sapu'], eja: ['pagi', 'sapu'] },
+    { typed: 'b',  label: 'b',          name: 'B',  ipa: 'b',  words: ['buku', 'baju'], eja: ['buku', 'baju'] },
+    { typed: 'm',  label: 'm',          name: 'M',  ipa: 'm',  words: ['mata', 'muka'], eja: ['mata', 'muka'] },
+    { typed: 'k',  label: 'k',          name: 'K',  ipa: 'k',  words: ['kopi', 'kaca'], eja: ['kopi', 'kaca'] },
+    { typed: 'kh', label: 'kh / x / q', name: 'KH', ipa: 'x',  words: ['khas', 'akhir'], eja: ['khas', 'akhir'] },
+    { typed: 'g',  label: 'g',          name: 'G',  ipa: 'g',  words: ['gigi', 'gula'], eja: ['gigi', 'gula'] },
+    { typed: 'ng', label: 'ng',         name: 'NG', ipa: 'ŋ',  words: ['bunga', 'angin'], eja: ['bunga', 'angin'] },
+    { typed: 't',  label: 't',          name: 'T',  ipa: 't',  words: ['tiga', 'batu'], eja: ['tiga', 'batu'] },
+    { typed: 'd',  label: 'd',          name: 'D',  ipa: 'd',  words: ['dua', 'dada'], eja: ['dua', 'dada'] },
+    { typed: 'n',  label: 'n',          name: 'N',  ipa: 'n',  words: ['nasi', 'mana'], eja: ['nasi', 'mana'] },
+    { typed: 'c',  label: 'c',          name: 'C',  ipa: 'tʃ', words: ['cinta', 'cuci'], eja: ['cinta', 'cuci'] },
+    { typed: 'j',  label: 'j',          name: 'J',  ipa: 'dʒ', words: ['jari', 'jalan'], eja: ['jari', 'jalan'] },
+    { typed: 'ny', label: 'ny',         name: 'NY', ipa: 'ɲ',  words: ['nyala', 'bunyi'], eja: ['nyala', 'bunyi'] },
+    { typed: 's',  label: 's',          name: 'S',  ipa: 's',  words: ['susu', 'sapi'], eja: ['susu', 'sapi'] },
+    { typed: 'sy', label: 'sy',         name: 'SY', ipa: 'ʃ',  words: ['syukur', 'masyarakat'], eja: ['syukur', 'masyarakat'] },
+    { typed: 'z',  label: 'z',          name: 'Z',  ipa: 'z',  words: ['zaman', 'azan'], eja: ['zaman', 'azan'] },
+    { typed: 'h',  label: 'h',          name: 'H',  ipa: 'h',  words: ['hari', 'rumah'], eja: ['hari', 'rumah'] },
+    { typed: 'l',  label: 'l',          name: 'L',  ipa: 'l',  words: ['lagu', 'malam'], eja: ['lagu', 'malam'] },
+    { typed: 'w',  label: 'w',          name: 'W',  ipa: 'w',  words: ['waktu', 'sawah'], eja: ['waktu', 'sawah'] },
+    { typed: 'r',  label: 'r',          name: 'R',  ipa: 'r',  words: ['roti', 'rasa'], eja: ['roti', 'rasa'] },
+    { typed: 'y',  label: 'y',          name: 'Y',  ipa: 'j',  words: ['payung', 'yoyo'], eja: ['payung', 'yoyo'] },
+    { typed: 'f',  label: 'f / v',      name: 'F',  ipa: 'f',  words: ['foto', 'fajar'], eja: ['foto', 'fajar'] },
+    { typed: 'q',  label: 'glotal',     name: 'Glotal', ipa: 'ʔ', words: ['bapaq', 'tidaq'], eja: ['bapak', 'tidak'] }
   ],
 
   /* ==========================================================================

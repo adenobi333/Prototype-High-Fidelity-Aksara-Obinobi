@@ -186,12 +186,11 @@ h3 { font-size: 1.2em; font-weight: 800; }
 .pin { position: sticky; top: 0; height: var(--vh); overflow: hidden; }
 .snap { position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start; pointer-events: none; }
 
+
 .bgfield { position: absolute; inset: 0; will-change: transform; pointer-events: none; transform-origin: 50% 50%; }
-/* latar: baris suku kata acak seperti teks yang diketik; lapisan 140% layar, melayang paling jauh ±4 px */
-.bgtext { position: absolute; left: -20%; top: -20%; width: 140%; height: 140%; overflow: hidden; color: var(--bgtone);
-  animation: textdrift 38s ease-in-out infinite alternate; will-change: transform; }
-.bgrow { display: flex; align-items: baseline; white-space: nowrap; }
-.bgt { display: block; flex: none; line-height: 1.05; margin: 0; white-space: pre; overflow: visible; color: var(--bgtone); }
+/* latar: aksara tersebar acak dan miring, besar dan rapat (typedBg); lapisan 140% layar, melayang ±4 px */
+.bgtext { position: absolute; left: -20%; top: -20%; width: 140%; height: 140%; overflow: hidden; color: var(--bgtone); animation: textdrift 38s ease-in-out infinite alternate; }
+.bgt { position: absolute; display: block; white-space: pre; line-height: 1; margin: 0; overflow: visible; color: var(--bgtone); }
 @keyframes textdrift { from { transform: translate3d(-4px, -4px, 0); } to { transform: translate3d(4px, 4px, 0); } }
 
 /* Aksara kuning. SEMUA pembungkus overflow: visible supaya mahkota vokal tidak terpotong. */
@@ -479,13 +478,6 @@ h3 { font-size: 1.2em; font-weight: 800; }
 .pin { position: sticky; top: 0; height: var(--vh); overflow: hidden; }
 .snap { position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start; pointer-events: none; }
 
-.bgfield { position: absolute; inset: 0; will-change: transform; pointer-events: none; transform-origin: 50% 50%; }
-/* latar: baris suku kata acak seperti teks yang diketik; lapisan 140% layar, melayang paling jauh ±4 px */
-.bgtext { position: absolute; left: -20%; top: -20%; width: 140%; height: 140%; overflow: hidden; color: var(--bgtone);
-  animation: textdrift 38s ease-in-out infinite alternate; will-change: transform; }
-.bgrow { display: flex; align-items: baseline; white-space: nowrap; }
-.bgt { display: block; flex: none; line-height: 1.05; margin: 0; white-space: pre; overflow: visible; color: var(--bgtone); }
-@keyframes textdrift { from { transform: translate3d(-4px, -4px, 0); } to { transform: translate3d(4px, 4px, 0); } }
 
 /* Aksara kuning. SEMUA pembungkus overflow: visible supaya mahkota vokal tidak terpotong. */
 .hero {
@@ -1224,3 +1216,5 @@ input[type="range"]:focus-visible { outline: 3px solid var(--yellow); outline-of
 .cmp .cw small { font-weight: 800; color: var(--ink); white-space: nowrap; }
 .aks.nowrap { white-space: pre; }
 /* glotal ʔ: --font dan --mono memuat cadangan 'Helvetica Neue' / 'Arial Unicode MS' */
+
+.hlbox.plain { border-color: transparent; background: transparent; }
