@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#c4295d">
   <title>Obinobi · Simulasi booth</title>
   <link rel="preload" href="obinobi.otf" as="font" type="font/otf" crossorigin>
-  <link rel="stylesheet" href="style.css?v=20261220a">
+  <link rel="stylesheet" href="style.css?v=20261221a">
 </head>
 <body data-screen="awal">
 
@@ -52,21 +52,27 @@
         </div>
         <span class="aks measure" id="measure" aria-hidden="true"></span>
 
-        <!-- instruksi: SATU elemen dua baris, dipakai di Standby dan Beranda (bergeser mengikuti gulir) -->
-        <p class="instrA pulse" id="instrA"><span class="il" id="instrL1"></span><span class="il" id="instrL2"></span></p>
-        <p class="instrA instrM" id="instrM" aria-hidden="true"><span class="il" id="instrM1"></span><span class="il" id="instrM2"></span></p>
+        <!-- Judul: SATU elemen dua baris, dipakai di Standby dan Beranda. Dua salinan ditumpuk (bobot 400 dan 700) dan di-crossfade mengikuti gulir. -->
+        <p class="instrA pulse" id="instrA">
+          <span class="lay w4" id="instrW4"><span class="il"></span><span class="il"></span></span>
+          <span class="lay w7" id="instrW7"><span class="il"></span><span class="il"></span></span>
+        </p>
+        <p class="instrM" id="instrM4" aria-hidden="true"><span class="il"></span><span class="il"></span></p>
+        <p class="instrM b" id="instrM7" aria-hidden="true"><span class="il"></span><span class="il"></span></p>
 
-        <!-- judul Beranda: eyebrow + keterangan. <h1> hanya penanda posisi (tak terlihat); teksnya adalah #instrA -->
-        <div class="dtitle" id="dtitle">
+        <!-- Beranda: kolom kiri. <h1> hanya penanda posisi (tak terlihat); teksnya adalah #instrA -->
+        <div class="bleft" id="bleft">
           <p class="eyebrow" id="dEyebrow">Beranda</p>
           <h1 class="ghost" id="dTitle" aria-hidden="true"></h1>
-          <p class="caption" id="caption" aria-live="polite"></p>
+          <div class="bspacer" id="bspacer"></div>
+          <p class="btext" id="btext"><span class="on" id="btOn"></span><span class="cur" id="btCur"></span><span class="off" id="btOff"></span></p>
+          <div class="cta3" id="cta3">
+            <button class="btn yellow ctamain" id="ctaMain" type="button" data-go="create"></button>
+            <div class="cta3grid" id="cta3grid"></div>
+          </div>
         </div>
-
-        <div class="cta3" id="cta3">
-          <button class="btn yellow ctamain" id="ctaMain" type="button" data-go="create"></button>
-          <div class="cta3grid" id="cta3grid"></div>
-        </div>
+        <!-- Beranda: kolom kanan (penempatan aksara kuning) -->
+        <div class="bslot" id="bslot" aria-hidden="true"></div>
 
         <button class="arrow" id="arrow" type="button" aria-label="Gulir ke Beranda" data-go="discover">
           <span class="ico" data-icon="arrow"></span>
@@ -85,7 +91,13 @@
           <div class="stats" id="cStats"></div>
         </div>
         <figure class="cp-diagram">
-          <div class="diagram" id="diagram"></div>
+          <div class="diagram-artikulasi" id="diagram" style="aspect-ratio:1196/915">
+            <img class="mulut" id="mulutA" alt="Penampang samping mulut" decoding="async">
+            <img class="mulut" id="mulutB" alt="" decoding="async">
+            <img class="aksara" id="aksaraImg" alt="" decoding="async">
+          </div>
+          <div class="penanda" id="penanda" role="tablist" aria-label="Pose mulut"></div>
+          <p class="keterangan-pose" id="poseCap" aria-live="polite"></p>
           <figcaption id="cDiagNote"></figcaption>
         </figure>
       </section>
@@ -424,7 +436,7 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastTxt"></span><button class="linkbtn" id="toastLink" type="button" data-go="galeri">Lihat galeri</button></div>
 
-<script src="data.js?v=20261220a"></script>
-<script src="script.js?v=20261220a"></script>
+<script src="data.js?v=20261221a"></script>
+<script src="script.js?v=20261221a"></script>
 </body>
 </html>

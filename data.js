@@ -22,11 +22,8 @@ const OBI = {
   DISCOVER: {
     eyebrow: 'Beranda',
     lines: ['Tulis namamu dalam', 'aksara baru Indonesia'],
-    captions: [
-      'Obinobi menulis bahasa Indonesia sesuai pelafalannya.',
-      'Pelajari 23 konsonan dan 8 vokalnya, lalu tulis namamu.',
-      'Pasang tulisanmu pada produk, pamerkan, dan ikut workshop.'
-    ],
+    /* BUTUH KONFIRMASI ADE: teks contoh yang "diketik" mengikuti gulir; bisa diedit bebas. */
+    text: 'Obinobi adalah aksara alternatif untuk menulis bahasa Indonesia. Setiap huruf disusun mengikuti cara kita melafalkannya, bukan mengikuti ejaan. Konsonan menjadi tubuh, vokal menjadi mahkota, lalu keduanya menyatu menjadi satu suku kata. Kamu tidak perlu menghafal apa pun dulu: ketik namamu di papan ketik dan lihat bagaimana bunyinya berubah menjadi bentuk. Dari situ, aksara ini bisa kamu pelajari, kamu pakai pada karya dan produk, atau kamu kembangkan bersama kami.',
     main: { title: 'Coba tulis namamu →', go: 'create' },
     cta: [
       { title: 'Pelajari',         desc: 'Lihat huruf dan bunyinya',        go: 'huruf' },
@@ -107,23 +104,26 @@ const OBI = {
       text: 'Kata dipisahkan dengan spasi.',
       word: 'bunga angin',
       compare: [
-        { word: 'makan apel',  note: 'dengan spasi: n tetap mati, a mandiri', ok: true },
-        { word: 'makanapel',   note: 'tanpa spasi: n melebur dengan a menjadi "na"' } ],
+        { word: 'makan apel',  label: 'Benar',  note: 'dengan spasi: n tetap mati, a mandiri', ok: true },
+        { word: 'makanapel',   label: 'Keliru', note: 'tanpa spasi: n melebur dengan a menjadi "na"' } ],
       note: 'Konsonan mati di akhir kata akan melebur dengan vokal awal kata berikutnya bila tidak diberi spasi. Beri spasi agar kata terpisah.' }
   ],
 
   /* ---------- NAMA FILE GAMBAR (folder images/) ----------
-     Unggah gambar dengan nama persis seperti di bawah, ekstensi .jpg (mis. images/batik-parang-rusak.jpg).
-     Bila file belum ada, tampil placeholder berlabel. */
+     Diagram artikulasi: images/mulut-1.svg .. mulut-6.svg dan images/aksara-1.svg .. aksara-6.svg (viewBox -230 0 1196 915).
+     Motif: tiga file .jpg di bawah. Bila file belum ada, tampil bingkai kosong (tanpa teks). */
   IMAGES: {
-    parang:  { base: 'images/batik-parang-rusak',       alt: 'Batik parang rusak, Jawa',                          cap: 'Batik parang rusak, Jawa' },
-    limar:   { base: 'images/selendang-limar-songket',  alt: 'Selendang limar songket, Palembang',                cap: 'Selendang limar songket, Palembang' },
-    phraewa: { base: 'images/tenun-phraewa',            alt: 'Tenun Phraewa, Thailand',                           cap: 'Phraewa, Thailand (pembanding Asia Tenggara)' },
-    diagram: 'images/diagram-artikulasi.svg'            /* bila ada, dipakai menggantikan diagram bawaan */
+    diagramDir: 'images/',
+    diagramAspect: '1196 / 915',
+    motif: [
+      { file: 'images/motif-songket-limar-palembang.jpg', cap: 'Motif songket selendang limar, Palembang' },
+      { file: 'images/motif-ukiran-upuleru-maluku.jpg',   cap: 'Motif ukiran kayu arca leluhur Upuleru, Maluku' },
+      { file: 'images/motif-wayang-kulit-jawa.jpg',       cap: 'Motif wayang kulit, Jawa' }
+    ]
   },
 
   /* ---------- CERITA OBINOBI (dua panel) ----------
-     BUTUH KONFIRMASI ADE: teks contoh di bawah ditulis dari brief Revisi 1; bisa diedit di sini. */
+     BUTUH KONFIRMASI ADE: teks contoh di bawah bisa diedit di sini. */
   CERITA: {
     eyebrow: 'Beranda',
     title: 'Cerita Obinobi',
@@ -136,31 +136,62 @@ const OBI = {
       ],
       stats: [{ n: '23', l: 'konsonan' }, { n: '8', l: 'vokal' }],
       statNote: 'berbasis pelafalan',
-      diagramNote: 'Diagram disederhanakan. Posisi huruf menunjukkan bagian mulut yang bekerja. Huruf y dan w diletakkan di depan mulut karena gerakannya melibatkan rahang dan bibir.'
+      diagramNote: 'Diagram disederhanakan. Huruf y dan w ada di depan mulut karena gerakannya melibatkan rahang dan bibir. Huruf s, sy, z ada di lidah bagian depan: lidah tidak menutup rongga mulut saat bunyinya keluar.'
     },
     p2: {
       tag: 'Rupa',
       title: 'Tubuh dan mahkota',
-      text: 'Setiap konsonan adalah tubuh, setiap vokal adalah mahkota. Keduanya menyatu menjadi satu suku kata. Ornamennya berakar pada motif tekstil nusantara.',
+      text: 'Setiap konsonan adalah tubuh, setiap vokal adalah mahkota. Keduanya menyatu menjadi satu suku kata. Ornamennya berakar pada motif nusantara.',
       close: 'Obinobi bukan pengganti alfabet Latin, melainkan ruang bermain untuk melihat bahasa kita dengan cara baru.',
       cta: 'Pelajari huruf →'
     }
   },
 
-  /* Posisi huruf pada diagram artikulasi (persen lebar / tinggi). t = ketikan aksara, l = label Latin. */
-  ARTIKULASI: [
-    { t: 'w',          l: 'w',            x: 17, y: 44 },
-    { t: 'n t d',      l: 'n t d',        x: 33, y: 46 },
-    { t: 'c j ny',     l: 'c j ny',       x: 57, y: 44 },
-    { t: 'r l',        l: 'r l',          x: 45, y: 56 },
-    { t: 'm p b',      l: 'm p b',        x: 21, y: 59 },
-    { t: 's sy z',     l: 's sy z',       x: 35, y: 63 },
-    { t: 'g k kh ng',  l: 'g k kh ng',    x: 77, y: 56 },
-    { t: 'f',          l: 'f',            x: 7,  y: 59 },
-    { t: 'q',          l: 'ʔ glotal',     x: 88, y: 62 },
-    { t: 'h',          l: 'h',            x: 90, y: 72 },
-    { t: 'y',          l: 'y',            x: 20, y: 80 }
+  /* Enam pose diagram artikulasi (urutan tetap). Berkas: mulut-N.svg + aksara-N.svg */
+  POSES: [
+    { nama: 'Bibir tertutup',                   huruf: 'm, p, b' },
+    { nama: 'Lidah ke gigi atas',               huruf: 'n, t, d' },
+    { nama: 'Lidah ke langit-langit depan',     huruf: 'r, l' },
+    { nama: 'Lidah ke langit-langit tengah',    huruf: 'c, j, ny' },
+    { nama: 'Lidah ke langit-langit belakang',  huruf: 'g, k, kh, ng' },
+    { nama: 'Rongga terbuka',                   huruf: 's, sy, z, f, w, y, h, glotal' }
   ],
+
+  /* ---------- AKSEN SUDUT (aksenSudut) ----------
+     Aksara Obinobi besar, transparan, sebagian terpotong tepi panel. Posisi dan rotasi TETAP (bukan acak tiap muat).
+     dx, dy = jarak dari sudut dalam % lebar/tinggi panel (negatif = keluar tepi); s = ukuran px; r = rotasi derajat; o = opacity. */
+  AKSEN: {
+    cerita: {
+      'kanan-atas': [
+        { t: 'ka',  dx: -4, dy: -9,  s: 190, r: 24,  o: .22 },
+        { t: 'ng',  dx: 14, dy: -3,  s: 96,  r: -31, o: .18 },
+        { t: 'su',  dx: 3,  dy: 24,  s: 120, r: -14, o: .26 },
+        { t: 'm',   dx: 23, dy: 9,   s: 60,  r: 38,  o: .30 }
+      ],
+      'kiri-bawah': [
+        { t: 'ba',  dx: -5, dy: -12, s: 200, r: -22, o: .20 },
+        { t: 'ny',  dx: 15, dy: -4,  s: 72,  r: 33,  o: .26 },
+        { t: 'ti',  dx: 4,  dy: 27,  s: 110, r: 12,  o: .17 },
+        { t: 'r',   dx: 20, dy: 22,  s: 52,  r: -38, o: .30 }
+      ]
+    },
+    lisensi: {
+      'kanan-bawah': [
+        { t: 'bi',  dx: -6, dy: -10, s: 200, r: -18, o: .20 },
+        { t: 'sy',  dx: 14, dy: -2,  s: 90,  r: 30,  o: .26 },
+        { t: 'ko',  dx: 4,  dy: 26,  s: 120, r: 14,  o: .17 },
+        { t: 'n',   dx: 20, dy: 20,  s: 56,  r: -35, o: .30 }
+      ]
+    },
+    kolaborasi: {
+      'kanan-atas': [
+        { t: 'sa',  dx: -5, dy: -8,  s: 190, r: 21,  o: .21 },
+        { t: 'kh',  dx: 15, dy: -3,  s: 84,  r: -28, o: .18 },
+        { t: 'ma',  dx: 3,  dy: 25,  s: 110, r: -12, o: .26 },
+        { t: 'j',   dx: 22, dy: 10,  s: 56,  r: 36,  o: .30 }
+      ]
+    }
+  },
 
   /* ---------- SUARA ----------
      playSound(key) mencari audio/{key}.mp3 lebih dulu. key = ketikan huruf kecil:
@@ -178,7 +209,7 @@ const OBI = {
     { typed: 'e',   ipa: 'e', name: 'E',            words: ['lele', 'sate'] },
     { typed: 'eee', ipa: 'ɛ', name: 'È', sub: 'e taling',  words: ['kaleeeng', 'beeebeeeq'] },
     { typed: 'euu', ipa: 'ə', name: 'Ê', sub: 'e pepet',   words: ['seuumut', 'euumpat'] },
-    { typed: 'ooo', ipa: 'ɔ', name: 'Ô', sub: 'o terbuka', words: ['kooodooooq', 'ooobat'] }
+    { typed: 'ooo', ipa: 'ɔ', name: 'Ô', sub: 'o terbuka', words: ['kooodooq', 'ooobat'] }
   ],
 
   /* ---------- 23 konsonan ----------

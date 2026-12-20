@@ -63,16 +63,19 @@ Create layar 9 dan 10 butuh teks. Bila teks kosong, rute itu dialihkan ke papan 
 - Hal yang belum dikonfirmasi ditandai `BUTUH KONFIRMASI ADE` di komentar kode.
 - Sebelum acara: unggah file, buka di iPad, lalu uji alur penuh dari standby sampai "Mulai ulang".
 
-## Revisi 1 (menu, standby, Beranda, Cerita, Pelajari)
+## Revisi 1 dan 4 (menu, Standby, Beranda, Cerita, Pelajari)
 - Label menu berbahasa Indonesia; rute hash tetap (`#/discover`, `#/create`, `#/shop`, ...). "Untuk brand" hanya keterangan kecil di menu.
-- **Standby ke Beranda:** satu elemen teks dua baris (`#instrA`) bergeser dan membesar mengikuti gulir. Aksara latar dibuat oleh `scatterBg()` (dipakai ulang di halaman lain), warna solid `--bgtone`, dan membesar 1 ke 1,35 saat gulir.
-- **Cerita:** dua panel. Teks ada di `D.CERITA` (`data.js`). Ornamen `ornamen('parang'|'tumpal'|'belahketupat')` disusun dari mahkota aksara Obinobi.
-- **Folder `images/`** (unggah persis dengan nama ini, ekstensi `.jpg`; bila belum ada, tampil placeholder berlabel):
-  - `images/batik-parang-rusak.jpg`
-  - `images/selendang-limar-songket.jpg`
-  - `images/tenun-phraewa.jpg`
-  - `images/diagram-artikulasi.svg` (opsional; menggantikan diagram bawaan)
-- **Pelajari:** kartu keterangan huruf memudar masuk saat bagian Huruf tiba; label mode Kapital (Kh / X / Q, F / V, ?); detail huruf muat satu layar; pembaca pilihan di sel pojok tabel suku kata.
+- **Standby:** latar = baris suku kata acak yang disusun seperti teks ketikan (`typedBg()`, dipakai ulang di halaman lain), lapisan 140% layar, warna solid `--bgtone`, melayang maksimal ±4 px dan membesar 1 ke 1,35 saat gulir. Ukuran dasar latar = 1,2× ukuran aksara kuning satu baris (BUTUH KONFIRMASI ADE).
+- **Beranda:** kontainer tinggi dengan elemen sticky. Dua kolom: kiri (label, judul, keterangan yang diketik mengikuti gulir, tombol "Coba tulis namamu", tiga kartu), kanan aksara kuning dengan ukuran tetap. Digulir balik, seluruh blok keterangan memudar lalu hitungan huruf direset. Teks keterangan ada di `D.DISCOVER.text` (contoh). Layar potret dan ponsel: satu kolom.
+- **Cerita, panel 1:** diagram enam pose (`D.POSES`). Setiap pose = `mulut-N.svg` + `aksara-N.svg` bertumpuk; aksara menyusul ±1,2 detik; ganti otomatis ±6,5 detik; titik penanda 44 px, ketukan menjeda otomatis 15 detik; berhenti saat tidak terlihat; mengikuti `prefers-reduced-motion`.
+- **Cerita, panel 2:** tiga bingkai motif (4:5). Aksen aksara di sudut lewat `aksenSudut(elemen, { set, sudut })`; posisi tetap di `D.AKSEN` (dapat dipakai Lisensi dan Kolaborasi).
+- **Folder `images/`** (unggah persis dengan nama ini; huruf kecil semua; bila belum ada, bingkai kosong tetap menjaga tata letak):
+  - `images/mulut-1.svg` sampai `images/mulut-6.svg`
+  - `images/aksara-1.svg` sampai `images/aksara-6.svg`
+  - `images/motif-songket-limar-palembang.jpg`
+  - `images/motif-ukiran-upuleru-maluku.jpg`
+  - `images/motif-wayang-kulit-jawa.jpg`
+- **Pelajari:** kotak sorot aturan 2, 3, 4 lega dengan label di luar kotak; aturan 6 dua baris Benar/Keliru; glotal selalu "ʔ" (tidak pernah "?" atau "Q"); suku kata memakai grid dengan lebar kolom `--lebar-kolom-konsonan`, sel pojok menampilkan persamaan aksara.
 
 ---
 
