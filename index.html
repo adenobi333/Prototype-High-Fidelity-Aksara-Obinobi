@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#c4295d">
   <title>Obinobi · Simulasi booth</title>
   <link rel="preload" href="obinobi.otf" as="font" type="font/otf" crossorigin>
-  <link rel="stylesheet" href="style.css?v=20261226a">
+  <link rel="stylesheet" href="style.css?v=20261227a">
 </head>
 <body data-screen="awal">
 
@@ -163,12 +163,19 @@
 
     <!-- LAYAR 8 -->
     <div class="cv kbview" id="v-kb">
+      <div class="kbside">
+      <div class="toolTabs tabs3" id="toolTabs" role="tablist" aria-label="Cara mengisi tulisan">
+        <button class="pill tool on" type="button" role="tab" data-tool="ketik" aria-selected="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10.5 10h.01M14.5 10h.01M17.5 10h.01M7.5 14h9"/></svg><span>Ketik</span></button>
+        <button class="pill tool" type="button" role="tab" data-tool="gores" aria-selected="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg><span>Gores</span></button>
+        <button class="pill tool" type="button" role="tab" data-tool="ucap" aria-selected="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>Ucap</span></button>
+      </div>
       <button class="helpbar" id="helpToggle" type="button" aria-expanded="false" aria-controls="guide">
         <span>Bantuan</span><span class="ico" data-icon="chevron"></span>
       </button>
       <aside class="guide" id="guide" aria-label="Panduan">
         <div class="guide-in">
         <h2>Panduan</h2>
+        <div class="gblock" data-guide="ketik">
         <h3>Cara memakai papan ketik</h3>
         <ol class="steps">
           <li>Ketik konsonan, lalu vokal tanpa spasi.</li>
@@ -181,7 +188,33 @@
         <ol class="prac" id="prac"></ol>
         <button class="linkbtn" type="button" data-go="suku-kata">Lihat tabel suku kata</button>
         </div>
+        <div class="gblock" data-guide="gores" hidden>
+        <h3>Cara memakai Gores</h3>
+        <ol class="steps">
+          <li>Gores satu aksara (satu suku kata) di bidang krem.</li>
+          <li>Angkat jari dan tunggu sebentar. Tiga kandidat akan muncul.</li>
+          <li>Ketuk kandidat yang benar untuk memasukkannya ke tulisan.</li>
+          <li>Tidak ada yang cocok? Ketuk “Lainnya”, atau hapus goresan dan coba lagi.</li>
+        </ol>
+        <p class="eyebrow dark">Contoh</p>
+        <div class="gex"><span class="aks" aria-hidden="true">ka</span><span class="dots">gores satu aksara seperti ini</span></div>
+        <p class="fine">Kandidat di prototipe ini adalah contoh rekaan.</p>
+        </div>
+        <div class="gblock" data-guide="ucap" hidden>
+        <h3>Cara memakai Ucap</h3>
+        <ol class="steps">
+          <li>Ketuk tombol mikrofon.</li>
+          <li>Ucapkan satu kata dengan jelas.</li>
+          <li>Kata muncul sebagai aksara, lalu ucapkan kata berikutnya.</li>
+          <li>Periksa e/ê/è dan k/glotal lewat chip koreksi.</li>
+        </ol>
+        <p class="eyebrow dark">Contoh</p>
+        <div class="gex"><span class="aks" aria-hidden="true">kopi</span><span class="dots">ucapkan: kopi</span></div>
+        <p class="fine">Butuh internet dan izin mikrofon. Suaramu tidak disimpan.</p>
+        </div>
+        </div>
       </aside>
+      </div>
 
       <div class="kbmain">
         <div class="monitor" id="monitor">
@@ -196,9 +229,50 @@
           </div>
           <p class="mon-note" id="monNote" hidden></p>
         </div>
+        <div class="kbtool" id="kbtool" data-tool="ketik">
         <div class="kbd" id="kbd">
           <div class="kbub" id="kbub" aria-hidden="true"></div>
           <div id="kbRows" role="group" aria-label="Papan ketik aksara"></div>
+        </div>
+
+        <!-- GORES: gores bebas, kandidat rekaan -->
+        <div class="tpad gpad" id="goresPad" role="tabpanel" aria-label="Gores aksara" hidden>
+          <div class="gwrap" id="goresWrap">
+            <canvas id="goresCv" aria-label="Bidang gores. Gores satu aksara di sini."></canvas>
+            <p class="ghint" id="goresHint">Gores satu aksara di sini</p>
+          </div>
+          <div class="gbtns">
+            <button class="btn tbtn" id="gClear" type="button" data-nodelay>Hapus goresan</button>
+            <button class="btn tbtn" id="gDel" type="button" data-nodelay aria-label="Hapus aksara terakhir">Hapus</button>
+            <button class="btn tbtn" id="gSpace" type="button">Spasi</button>
+          </div>
+          <div class="gcands" id="gCands" aria-live="polite">
+            <span class="gnote" id="gNote">kandidat: <em>contoh rekaan</em></span>
+            <div class="gchips" id="gChips"></div>
+          </div>
+        </div>
+
+        <!-- UCAP: satu kata sekali ucap -->
+        <div class="tpad upad" id="ucapPad" role="tabpanel" aria-label="Ucap kata" hidden>
+          <div class="umic">
+            <button class="micbtn" id="micBtn" type="button" data-nodelay aria-label="Mulai mendengarkan" aria-pressed="false">
+              <span class="micring" aria-hidden="true"></span>
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>
+            </button>
+            <p class="ustatus" id="ucapStatus" aria-live="polite">Ketuk lalu ucapkan satu kata</p>
+            <p class="uinterim" id="ucapInterim" aria-hidden="true"></p>
+          </div>
+          <div class="ufix" id="ucapFix" aria-live="polite"></div>
+          <div class="usamp" id="ucapSamp" hidden>
+            <span class="gnote">Coba contoh kata <em>contoh rekaan</em></span>
+            <div class="gchips" id="ucapSampChips"></div>
+          </div>
+          <div class="ubtns">
+            <button class="btn tbtn" id="uDelWord" type="button">Hapus kata terakhir</button>
+            <button class="btn tbtn" id="uSpace" type="button">Spasi</button>
+            <button class="linkbtn usmpbtn" id="uSampBtn" type="button" aria-expanded="false">Coba contoh kata</button>
+          </div>
+        </div>
         </div>
         <div class="sugbar">
           <span class="lbl">Saran kata</span>
@@ -492,7 +566,7 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastTxt"></span><button class="linkbtn" id="toastLink" type="button" data-go="galeri">Lihat galeri</button></div>
 
-<script src="data.js?v=20261226a"></script>
-<script src="script.js?v=20261226a"></script>
+<script src="data.js?v=20261227a"></script>
+<script src="script.js?v=20261227a"></script>
 </body>
 </html>

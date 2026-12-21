@@ -1518,3 +1518,100 @@ input[type="range"]:focus-visible { outline: 3px solid var(--yellow); outline-of
 .custview .chips { gap: 6px; }
 .custview .qtyrow { gap: 10px; }
 .custview .btn.big { min-height: 54px; }
+
+/* ==========================================================================
+   REVISI 10 — Alat Gores dan Ucap (tab di atas panduan, panel selevel papan ketik)
+   ========================================================================== */
+.kbside { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
+.kbview .kbside .guide { flex: 1 1 0; height: auto; min-height: 0; }
+.tabs3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tabs3 .pill { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 62px; padding: 6px 2px; font-size: .9em; }
+.tabs3 .pill svg { display: block; }
+.guide-in .gblock { display: grid; gap: 6px; align-content: start; }
+.guide-in .gblock[hidden] { display: none; }
+.guide-in .gex .dots { font-size: .8em; }
+@media (max-width: 899px), (orientation: portrait) {
+  .kbside { gap: 8px; }
+  .tabs3 .pill { flex-direction: row; gap: 8px; min-height: 48px; font-size: 1em; }
+  .kbview .kbside .guide { flex: none; }
+}
+
+.kbtool { position: relative; min-width: 0; }
+.kbtool:not([data-tool="ketik"]) { min-height: 290px; }
+.kbtool:not([data-tool="ketik"]) .kbd { visibility: hidden; }
+.kbmain:not([data-tool="ketik"]) .sugbar .lbl, .kbmain:not([data-tool="ketik"]) .sugbar .sugs { visibility: hidden; }
+.tpad { display: none; position: absolute; inset: 0; min-width: 0; min-height: 0; color: #fff; }
+.tpad[hidden] { display: none !important; }
+.kbtool[data-tool="gores"] #goresPad, .kbtool[data-tool="ucap"] #ucapPad { display: grid; }
+.tbtn { min-height: 48px; padding: 0 14px; font-size: 1em; box-shadow: var(--raise-sm); }
+
+/* Gores */
+.gpad { grid-template-columns: minmax(0, 1fr) clamp(128px, 17vw, 176px); grid-template-rows: minmax(0, 1fr) auto; gap: 10px; }
+.gwrap { grid-column: 1; grid-row: 1; position: relative; min-height: 0; background: var(--cream); border-radius: 26px; overflow: hidden;
+  box-shadow: inset 2px 2px 7px rgba(0, 0, 0, .06), inset -2px -2px 7px rgba(255, 255, 255, .55); }
+.gwrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; -webkit-user-select: none; user-select: none; cursor: crosshair; }
+.ghint { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 0 12px; text-align: center; color: var(--ink-soft); opacity: .42; font-weight: 800; font-size: 1.2em; pointer-events: none; }
+.ghint[hidden] { display: none; }
+.gbtns { grid-column: 2; grid-row: 1; display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 10px; min-height: 0; }
+.gbtns .tbtn { height: 100%; min-height: 48px; max-height: 84px; align-self: center; }
+.gcands { grid-column: 1 / -1; grid-row: 2; display: flex; align-items: center; gap: 12px; min-height: 70px; visibility: hidden; }
+.gcands.on { visibility: visible; }
+.gnote { flex: none; max-width: 104px; font-size: .72em; line-height: 1.25; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--yellow); }
+.gnote em { display: block; font-style: normal; opacity: .85; }
+.gchips { display: flex; gap: 10px; flex: 1 1 auto; min-width: 0; }
+.cand { flex: 1 1 0; min-width: 0; min-height: 70px; padding: 2px 4px; border: 0; border-radius: 18px; background: var(--panel); color: var(--ink); box-shadow: var(--raise-sm); display: grid; justify-items: center; align-content: center; }
+.cand .aks { font-size: 34px; line-height: 1.38; }
+.cand b { font-size: .8em; line-height: 1.1; }
+.cand.more { background: var(--bg); color: #fff; font-weight: 800; flex: .8 1 0; }
+.cand:disabled { opacity: .4; box-shadow: none; }
+.cand.is-pressed { box-shadow: var(--press); }
+
+/* Ucap */
+.upad { grid-template-rows: minmax(0, 1fr) auto auto auto; gap: 8px; justify-items: center; }
+.umic { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 0; width: 100%; }
+.micbtn { --mic: clamp(88px, 17vh, 140px); position: relative; flex: none; width: var(--mic); height: var(--mic); border: 0; border-radius: 50%; background: var(--yellow); color: var(--bg); box-shadow: var(--raise); display: grid; place-items: center; }
+.micbtn svg { width: 46%; height: 46%; position: relative; z-index: 1; }
+.micbtn.is-pressed { box-shadow: var(--press); }
+.micring { position: absolute; inset: 0; border-radius: 50%; border: 5px solid var(--yellow); opacity: 0; pointer-events: none; }
+.micbtn.on .micring { animation: micpulse 1.4s ease-out infinite; }
+@keyframes micpulse { 0% { transform: scale(1); opacity: .95; } 100% { transform: scale(1.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .micbtn.on .micring { animation: none; opacity: .85; transform: scale(1.14); } }
+.ustatus { margin: 0; min-height: 1.35em; font-weight: 800; text-align: center; color: #fff; max-width: 36em; }
+.ustatus.err { color: var(--yellow); }
+.uinterim { margin: 0; min-height: 1.25em; font-style: italic; color: rgba(255, 255, 255, .62); text-align: center; }
+.ufix { display: flex; gap: 10px; align-items: center; justify-content: center; width: 100%; overflow-x: auto; padding: 2px 4px 6px; }
+.ufix:empty { display: none; }
+.fixg { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 14px; border-radius: 22px; background: var(--panel); color: var(--ink); box-shadow: var(--raise-sm); }
+.fixg .ctx { font-weight: 700; font-size: .9em; white-space: nowrap; }
+.fixg .ctx b { color: var(--bg); }
+.fixg button, .fixk { min-width: 46px; min-height: 46px; border: 0; border-radius: 16px; background: var(--bg); color: #fff; font-weight: 800; font-size: 1.05em; box-shadow: var(--raise-sm); }
+.fixg button.on, .fixk.on { background: var(--yellow); color: var(--ink); }
+.fixg button.is-pressed, .fixk.is-pressed { box-shadow: var(--press); }
+.fixk { flex: none; padding: 0 16px; border-radius: 999px; }
+.usamp { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; }
+.usamp .gchips { flex: 0 1 auto; }
+.samp { flex: none; min-height: 50px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--panel); color: var(--ink); font-weight: 800; box-shadow: var(--raise-sm); display: flex; align-items: center; gap: 8px; }
+.samp .aks { font-size: 26px; line-height: 1.4; }
+.samp.is-pressed { box-shadow: var(--press); }
+.ubtns { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; width: 100%; }
+.usmpbtn { color: #fff; min-height: 44px; }
+@media (max-width: 899px), (orientation: portrait) {
+  .gpad { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(160px, 1fr) auto auto; }
+  .gbtns { grid-column: 1; grid-row: 2; grid-template-rows: none; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gcands { grid-row: 3; flex-wrap: wrap; }
+  .gnote { max-width: none; flex-basis: 100%; }
+  .kbtool:not([data-tool="ketik"]) { min-height: 360px; }
+}
+.upad > * { max-width: 100%; min-width: 0; }
+.usamp { flex-wrap: wrap; }
+.usamp .gchips { flex-wrap: wrap; justify-content: center; }
+.usamp .gnote { max-width: none; }
+.ubtns .btn { padding: 0 18px; }
+@media (max-width: 899px), (orientation: portrait) {
+  .samp { min-height: 46px; padding: 0 12px; }
+  .upad { grid-template-rows: auto auto auto auto; align-content: start; }
+}
+@media (max-width: 899px), (orientation: portrait) {
+  .kbview { grid-template-rows: auto minmax(0, 1fr); }
+  .kbview .kbmain { height: auto; }
+}

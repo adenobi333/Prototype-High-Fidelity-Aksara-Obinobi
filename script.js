@@ -48,7 +48,7 @@ const findLetter = id => ALL.find(l => l.typed === id);
 
 /* ---------- state (memori saja) ---------- */
 const fresh = () => ({ tab: 'vokal', cs: 'kecil', letter: 'a', cell: null,
-  create: { tokens: [], caret: null, cap: 0, num: false, practice: false, style: JSON.parse(JSON.stringify(D.STYLE_DEFAULT)), gallery: [], savedKey: '' },
+  create: { tokens: [], caret: null, cap: 0, num: false, practice: false, tool: 'ketik', ucapLast: null, style: JSON.parse(JSON.stringify(D.STYLE_DEFAULT)), gallery: [], savedKey: '' },
   flow: '',
   shop: { product: 'kaos', size: 'M', color: 'putih', qty: 1, cart: [], seq: 0, pay: 'kasir', name: '', nameEdited: false, order: null },
   comm: { sort: 'baru', liked: {}, reg: {}, wsName: '', wsErr: '', join: { name: '', email: '', minat: ['belajar'], done: null, err: {} } },
@@ -990,6 +990,7 @@ function route() {
   const sc = AWAL[r.name] ? 'awal' : LEARN[r.name] ? 'learn' : SCREENS[r.name] || 'awal';
   if (sc !== 'create' && sc !== 'shop') S.flow = '';
   const changed = showScreen(sc);
+  if (sc !== 'create') stopUcap(true);
   if (changed) window.scrollTo(0, 0);
 
   if (sc === 'awal') {
@@ -1016,6 +1017,7 @@ function route() {
   } else if (sc === 'create') {
     closeSheet(); closePng(); closeKbSheet();
     if (createView() !== 'kb' && !hasText()) { location.replace('#/create'); return; }
+    if (SCREENS[prev.name] !== 'create') { S.create.tool = 'ketik'; S.create.ucapLast = null; stopUcap(true); clearGores(); }   // masuk baru: selalu mulai di Ketik
     renderCreate();
     window.scrollTo(0, 0);
   } else if (sc === 'shop') {
@@ -1185,7 +1187,7 @@ function moveCaret(d, to) {
   const C = S.create, pos = curPos(C), p = to != null ? to : clamp(pos + d, 0, C.tokens.length);
   setCaret(C, p); refreshKb(false);
 }
-function clearAll() { const C = S.create; C.tokens = []; C.caret = null; C.cap = 0; refreshKb(false); }
+function clearAll() { const C = S.create; C.tokens = []; C.caret = null; C.cap = 0; C.ucapLast = null; clearGores(); refreshKb(false); }
 function keyAction(k) {
   const C = S.create;
   switch (k.dataset.k) {
@@ -1322,10 +1324,10 @@ function renderPractice() {
 }
 
 function refreshKb(pulse) {
-  paintKeys(); renderMonitor(pulse); renderSugs(); renderPractice();
+  paintKeys(); renderMonitor(pulse); renderSugs(); renderPractice(); renderToolState();
   $('#toStyle').disabled = !hasText();
 }
-function renderKbView() { if (!kbBuilt) buildKb(); refreshKb(false); }
+function renderKbView() { if (!kbBuilt) buildKb(); refreshKb(false); applyTool(); }
 
 /* ---------- event papan ketik ---------- */
 (function kbEvents() {
@@ -1376,6 +1378,260 @@ function renderKbView() { if (!kbBuilt) buildKb(); refreshKb(false); }
     if (handled) { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
   });
 })();
+/* ==========================================================================
+   REVISI 10 — Alat Gores dan Ucap. Mengisi S.create.tokens yang sama dengan papan ketik.
+   Tidak ada goresan atau rekaman suara yang disimpan; semuanya hilang saat reset.
+   ========================================================================== */
+function applyTool() {
+  const C = S.create, sheet = kbSheetOpen(), t = sheet ? 'ketik' : (C.tool || 'ketik');
+  $('#kbtool').dataset.tool = t; $('.kbmain').dataset.tool = t;
+  $('#goresPad').hidden = t !== 'gores'; $('#ucapPad').hidden = t !== 'ucap';
+  $$('#toolTabs .tool').forEach(b => { const on = b.dataset.tool === C.tool; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+  $$('.gblock').forEach(g => { g.hidden = g.dataset.guide !== C.tool; });
+  if (t !== 'ucap') stopUcap(true);
+  if (t !== 'gores') clearGores();
+  else requestAnimationFrame(sizeGores);
+  renderToolState();
+}
+function setTool(t) {
+  const C = S.create; if (C.tool === t) return;
+  C.tool = t; C.ucapLast = null; applyTool();
+}
+$('#toolTabs').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) setTool(b.dataset.tool); });
+function renderToolState() { renderCands(); renderFix(); }
+
+/* ---------- GORES ---------- */
+const GS = { strokes: [], cur: null, W: 0, H: 0, dpr: 1, ctx: null, timer: 0, list: [], off: 0 };
+const inkCol = () => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#c4295d';
+function sizeGores() {
+  const wrap = $('#goresWrap'), cv = $('#goresCv'); if (!wrap.clientWidth || !wrap.clientHeight) return;
+  const dpr = Math.min(3, window.devicePixelRatio || 1), w = wrap.clientWidth, h = wrap.clientHeight;
+  if (cv.width && GS.W === w && GS.H === h && GS.dpr === dpr) return;
+  GS.W = w; GS.H = h; GS.dpr = dpr; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  GS.ctx = cv.getContext('2d'); redrawGores();
+}
+const strokeW = p => GS.W * .016 * (p > 0 ? .75 + .5 * p : 1);             // ±: tebal mengikuti tekanan Apple Pencil bila ada
+function drawSeg(a, b) {
+  const c = GS.ctx; c.lineWidth = strokeW(b.p);
+  c.beginPath(); c.moveTo(a.x * GS.W, a.y * GS.H); c.lineTo(b.x * GS.W, b.y * GS.H); c.stroke();
+}
+function drawDot(a) { const c = GS.ctx; c.beginPath(); c.arc(a.x * GS.W, a.y * GS.H, strokeW(a.p) / 2, 0, Math.PI * 2); c.fill(); }
+function redrawGores() {
+  const c = GS.ctx; if (!c) return;
+  c.setTransform(GS.dpr, 0, 0, GS.dpr, 0, 0); c.clearRect(0, 0, GS.W, GS.H);
+  c.strokeStyle = c.fillStyle = inkCol(); c.lineCap = c.lineJoin = 'round';
+  GS.strokes.forEach(s => { if (s.pts.length === 1) drawDot(s.pts[0]); else for (let i = 1; i < s.pts.length; i++) drawSeg(s.pts[i - 1], s.pts[i]); });
+}
+function clearGores() {
+  clearTimeout(GS.timer); GS.strokes = []; GS.cur = null; GS.list = []; GS.off = 0;
+  redrawGores(); $('#goresHint').hidden = false; renderCands();
+}
+(function goresEvents() {
+  const cv = $('#goresCv');
+  const pt = (e, r) => ({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, p: e.pointerType === 'pen' && e.pressure > 0 ? e.pressure : 0 });
+  cv.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    e.preventDefault(); sizeGores();
+    try { cv.setPointerCapture(e.pointerId); } catch (x) { /* abaikan */ }
+    clearTimeout(GS.timer); GS.list = []; renderCands();                      // goresan baru: kandidat menunggu goresan selesai
+    const c = GS.ctx; c.strokeStyle = c.fillStyle = inkCol(); c.lineCap = c.lineJoin = 'round';
+    const a = pt(e, cv.getBoundingClientRect());
+    GS.cur = { id: e.pointerId, pts: [a] }; GS.strokes.push(GS.cur); $('#goresHint').hidden = true; drawDot(a);
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!GS.cur || e.pointerId !== GS.cur.id) return;
+    e.preventDefault();
+    const r = cv.getBoundingClientRect(), evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    (evs.length ? evs : [e]).forEach(ev => { const a = GS.cur.pts[GS.cur.pts.length - 1], b = pt(ev, r); if (Math.hypot((b.x - a.x) * r.width, (b.y - a.y) * r.height) < .8) return; GS.cur.pts.push(b); drawSeg(a, b); });
+  });
+  const end = e => {
+    if (!GS.cur || (e.pointerId !== undefined && e.pointerId !== GS.cur.id)) return;
+    GS.cur = null; clearTimeout(GS.timer); GS.timer = setTimeout(showCands, 800);   // 0,8 dtk setelah jari diangkat
+  };
+  ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, end));
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  if (window.ResizeObserver) new ResizeObserver(sizeGores).observe($('#goresWrap')); else addEventListener('resize', sizeGores);
+
+  const stopRep = () => { clearTimeout(GS.rt); clearInterval(GS.ri); };
+  const del = $('#gDel');
+  del.addEventListener('pointerdown', e => { if (!e.isPrimary) return; del._pd = true; delToken(); stopRep(); GS.rt = setTimeout(() => { GS.ri = setInterval(delToken, 85); }, 430); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => del.addEventListener(ev, stopRep));
+  del.addEventListener('click', () => { if (del._pd) { del._pd = false; return; } delToken(); });      // klik dari keyboard
+  addEventListener('blur', stopRep);
+  $('#gClear').addEventListener('click', clearGores);
+  $('#gSpace').addEventListener('click', () => keyAction({ dataset: { k: 'space' } }));
+  $('#gChips').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.gmore !== undefined) { GS.off = (GS.off + 3) % GS.list.length; renderCands(); }
+    else pickCand(+b.dataset.gi);
+  });
+})();
+
+/* CONTOH REKAAN: belum mengenali bentuk aksara sungguhan.
+   Ciri goresan → kunci → benih acak → urutan kandidat. Goresan yang mirip memberi kandidat yang sama. */
+function hash32(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function gorFeatures() {
+  const W = GS.W, H = GS.H, ss = GS.strokes.filter(s => s.pts.length), P = ss.flatMap(s => s.pts.map(p => ({ x: p.x * W, y: p.y * H })));
+  const box = pts => { const xs = pts.map(p => p.x), ys = pts.map(p => p.y); return { x1: Math.min(...xs), x2: Math.max(...xs), y1: Math.min(...ys), y2: Math.max(...ys) }; };
+  const bb = box(P), bw = Math.max(1, bb.x2 - bb.x1), bh = Math.max(1, bb.y2 - bb.y1), diag = Math.hypot(bw, bh);
+  let len = 0; ss.forEach(s => { for (let i = 1; i < s.pts.length; i++) len += Math.hypot((s.pts[i].x - s.pts[i - 1].x) * W, (s.pts[i].y - s.pts[i - 1].y) * H); });
+  const ratio = bw / bh, rC = ratio < .6 ? 0 : ratio < 1 ? 1 : ratio < 1.6 ? 2 : 3;
+  const lr = len / diag, lC = lr < 1.5 ? 0 : lr < 2.5 ? 1 : lr < 4 ? 2 : 3;
+  const f0 = ss[0].pts[0], cx = (bb.x1 + bb.x2) / 2, cy = (bb.y1 + bb.y2) / 2;
+  const quad = (f0.x * W < cx ? 0 : 1) + (f0.y * H < cy ? 0 : 2);
+  const crown = ss.length > 1 && ss.some(s => { const b = box(s.pts.map(p => ({ x: p.x * W, y: p.y * H }))); return b.y2 < bb.y1 + bh / 3 && (b.x2 - b.x1) < bw * .6 && (b.y2 - b.y1) < bh / 3; });
+  return { key: [Math.min(ss.length, 4), rC, lC, quad, crown ? 1 : 0].join('|'), crown };
+}
+let GB = null;
+function gorBase() {
+  if (GB) return GB;
+  const vw = ['a', 'i', 'u', 'o', 'e', 'euu', 'eee', 'ooo'], cs = D.CONSONANTS.map(c => c.typed);
+  const mk = ts => ({ toks: ts.map(t => ({ t, c: false })), typed: ts.join(''), lat: latin(ts.join('')) });
+  GB = { cv: cs.flatMap(c => vw.map(v => mk([c, v]))), v: vw.map(v => mk([v])), km: cs.map(c => mk([c])) };
+  return GB;
+}
+function gorList(f) {
+  const B = gorBase(), rnd = mulberry32(hash32(f.key));
+  const sh = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const cv = sh(B.cv), other = sh([...B.v, ...B.km]);
+  return f.crown ? [...cv, ...other] : [...other, ...cv];               // mahkota → konsonan+vokal dulu; tanpa mahkota → vokal tunggal dan konsonan mati dulu
+}
+function showCands() { if (!GS.strokes.length || GS.cur) return; GS.list = gorList(gorFeatures()); GS.off = 0; renderCands(); }
+const candFits = c => { const C = S.create, pos = curPos(C); return lenOf([...C.tokens.slice(0, pos), ...c.toks, ...C.tokens.slice(pos)]) <= D.MAXLEN; };
+function renderCands() {
+  const box = $('#gChips'), wrap = $('#gCands'), n = GS.list.length; box.innerHTML = '';
+  wrap.classList.toggle('on', n > 0); if (!n) return;
+  for (let i = 0; i < 3; i++) {
+    const gi = (GS.off + i) % n, c = GS.list[gi];
+    box.append(el('button', { class: 'cand', type: 'button', 'data-gi': gi, disabled: !candFits(c), 'aria-label': 'Kandidat ' + c.lat }, aks(c.typed), el('b', {}, c.lat)));
+  }
+  box.append(el('button', { class: 'cand more', type: 'button', 'data-gmore': '', disabled: lenOf(S.create.tokens) >= D.MAXLEN }, 'Lainnya'));
+}
+function pickCand(gi) {
+  const c = GS.list[gi]; if (!c || !candFits(c)) return;
+  c.toks.forEach(k => addToken(k.t));                                   // jalur yang sama dengan mengetik: kapital, batas karakter, denyut
+  clearGores();
+}
+
+/* ---------- UCAP ---------- */
+const U = { rec: null, state: 'siap', got: false, err: false, aborted: false, interim: '', samples: false };
+const SRC = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+const UMSG = {
+  'not-allowed': 'Mikrofon belum diizinkan. Izinkan di pengaturan Safari, lalu coba lagi.',
+  'service-not-allowed': 'Mikrofon belum diizinkan. Izinkan di pengaturan Safari, lalu coba lagi.',
+  'network': 'Pengenalan suara butuh internet.',
+  'no-speech': 'Suaramu belum terdengar. Coba lagi lebih dekat.',
+  'audio-capture': 'Mikrofon tidak ditemukan. Periksa mikrofon perangkatmu.',
+  'api': 'Pengenalan suara belum tersedia di peramban ini.',
+  'default': 'Suaramu belum bisa diproses. Coba lagi.'
+};
+const USAMPLES = ['kopi', 'bebek', 'nama', 'obinobi'];
+function setUcap(state, msg, isErr) {
+  U.state = state;
+  const mic = $('#micBtn'), on = state === 'dengar';
+  mic.classList.toggle('on', on); mic.setAttribute('aria-pressed', on ? 'true' : 'false');
+  mic.setAttribute('aria-label', on || state === 'proses' ? 'Berhenti mendengarkan' : 'Mulai mendengarkan');
+  const st = $('#ucapStatus');
+  st.textContent = msg || ({ siap: 'Ketuk lalu ucapkan satu kata', dengar: 'Mendengarkan…', proses: 'Sebentar…' })[state];
+  st.classList.toggle('err', !!isErr);
+  if (state !== 'dengar' && state !== 'proses') $('#ucapInterim').textContent = '';
+}
+function stopUcap(full) {
+  if (U.rec) { U.aborted = true; const r = U.rec; U.rec = null; try { r.abort(); } catch (e) { /* abaikan */ } }
+  setUcap('siap');
+  if (full) {
+    U.samples = false; U.interim = ''; $('#ucapSamp').hidden = true; $('#uSampBtn').setAttribute('aria-expanded', 'false');
+    $('#ucapFix').innerHTML = ''; if (S && S.create) S.create.ucapLast = null;
+  }
+}
+function showSamples(on) {
+  U.samples = on; $('#ucapSamp').hidden = !on; $('#uSampBtn').setAttribute('aria-expanded', on ? 'true' : 'false');
+  if (on && !$('#ucapSampChips').children.length) USAMPLES.forEach(w => $('#ucapSampChips').append(el('button', { class: 'samp', type: 'button', 'data-sw': w }, aks(w), w)));
+}
+function ucapFail(code) {
+  if (code === 'aborted') return setUcap('siap');
+  U.rec = null; setUcap('siap', UMSG[code] || UMSG.default, true); showSamples(true);
+}
+function toggleUcap() {
+  if (U.rec) { stopUcap(false); return; }                                   // ketuk lagi saat mendengar: berhenti
+  const Ctor = SRC(); if (!Ctor) return ucapFail('api');
+  let rec; try { rec = new Ctor(); } catch (e) { return ucapFail('api'); }
+  rec.lang = 'id-ID'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+  Object.assign(U, { rec, got: false, err: false, aborted: false, interim: '' });
+  rec.onspeechend = () => { if (U.rec === rec && !U.got) setUcap('proses'); };
+  rec.onresult = e => {
+    if (U.rec !== rec || U.got) return;
+    const r = e.results[e.results.length - 1], tr = r[0].transcript;
+    U.interim = tr; $('#ucapInterim').textContent = tr;
+    if (r.isFinal) { U.got = true; setUcap('proses'); const w = tr; U.rec = null; ucapWord(w); }
+  };
+  rec.onerror = e => { if (U.rec !== rec) return; U.err = true; ucapFail(e.error); };
+  rec.onend = () => {
+    if (U.rec !== rec) return;
+    U.rec = null;
+    if (!U.got && !U.err && !U.aborted) { if (U.interim) { U.got = true; ucapWord(U.interim); } else ucapFail('no-speech'); }
+  };
+  try { rec.start(); setUcap('dengar'); } catch (e) { U.rec = null; ucapFail('start'); }
+}
+/* transkrip → satu kata → token → monitor */
+function ucapWord(raw) {
+  const C = S.create;
+  const t = (raw || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ');
+  const words = t.split(/\s+/).filter(Boolean);
+  if (!words.length) return ucapFail('no-speech');
+  const w = words[0].replace(/x/g, 'ks').replace(/q/g, 'k');               // x → ks, q → k (q = glotal di Obinobi)
+  const toks = parseLatin(w).map(k => ({ t: k.t, c: false }));            // e tetap e (bukan ê/è), k akhir tetap k: dikoreksi lewat chip
+  const last = C.tokens[C.tokens.length - 1], pre = last && last.t !== ' ' ? [{ t: ' ', c: false }] : [];
+  const next = [...C.tokens, ...pre, ...toks];
+  if (lenOf(next) > D.MAXLEN) { setUcap('siap', `Kata terlalu panjang untuk batas ${D.MAXLEN} karakter.`, true); return; }
+  const start = C.tokens.length + pre.length;
+  C.tokens = next; C.caret = null;
+  C.ucapLast = { start, end: next.length, sig: tokSig(toks), kEnd: toks.length > 0 && toks[toks.length - 1].t === 'k' };
+  refreshKb(true);
+  setUcap('siap', words.length > 1 ? 'Hanya kata pertama yang dipakai. Ucapkan satu kata saja.' : '');
+}
+const tokSig = ts => ts.map(k => k.t).join('|');
+function ucapValid() { const C = S.create, u = C.ucapLast; return !!u && u.end === C.tokens.length && u.start < u.end && tokSig(C.tokens.slice(u.start, u.end)) === u.sig; }
+const EV = [['e', 'e'], ['euu', 'ê'], ['eee', 'è']];
+function renderFix() {
+  const box = $('#ucapFix'); box.innerHTML = '';
+  const C = S.create, u = C.ucapLast; if (!u) return;
+  if (!ucapValid()) { C.ucapLast = null; return; }
+  const word = C.tokens.slice(u.start, u.end), grp = groupTokens(word);
+  word.forEach((k, i) => {
+    if (!['e', 'euu', 'eee'].includes(k.t)) return;
+    const ctx = el('span', { class: 'ctx' });
+    grp.forEach((g, gi) => { if (gi) ctx.append('·'); const s = latin(g.s); ctx.append(i >= g.from && i < g.to ? el('b', {}, s) : s); });
+    box.append(el('div', { class: 'fixg', role: 'group', 'aria-label': 'Koreksi huruf e' }, ctx,
+      EV.map(([t, lab]) => el('button', { type: 'button', class: k.t === t ? 'on' : '', 'data-fe': u.start + i, 'data-v': t, 'aria-pressed': k.t === t ? 'true' : 'false', 'aria-label': 'Ganti ke ' + lab }, lab))));
+  });
+  if (u.kEnd) { const on = word[word.length - 1].t === 'q'; box.append(el('button', { class: 'fixk' + (on ? ' on' : ''), type: 'button', 'data-fk': '', 'aria-pressed': on ? 'true' : 'false' }, 'k → glotal')); }
+}
+function ucapFix(e) {
+  const b = e.target.closest('button'); if (!b || !ucapValid()) return;
+  const C = S.create, u = C.ucapLast;
+  if (b.dataset.fe !== undefined) { const i = +b.dataset.fe; C.tokens[i] = { ...C.tokens[i], t: b.dataset.v }; }
+  else if (b.dataset.fk !== undefined) { const i = u.end - 1; C.tokens[i] = { ...C.tokens[i], t: C.tokens[i].t === 'q' ? 'k' : 'q' }; }
+  else return;
+  u.sig = tokSig(C.tokens.slice(u.start, u.end)); refreshKb(false);
+}
+function delLastWord() {
+  const C = S.create, ts = C.tokens; let i = ts.length; while (i > 0 && ts[i - 1].t === ' ') i--;
+  if (!ts.length) return;
+  let j = i; while (j > 0 && ts[j - 1].t !== ' ') j--;
+  ts.splice(i === 0 ? 0 : (j > 0 ? j - 1 : 0));                           // kata terakhir beserta spasi sebelumnya
+  C.caret = null; C.ucapLast = null; refreshKb(false);
+}
+(function ucapEvents() {
+  $('#micBtn').addEventListener('click', toggleUcap);
+  $('#ucapFix').addEventListener('click', ucapFix);
+  $('#uDelWord').addEventListener('click', delLastWord);
+  $('#uSpace').addEventListener('click', () => { const C = S.create; setCaret(C, C.tokens.length); keyAction({ dataset: { k: 'space' } }); });
+  $('#uSampBtn').addEventListener('click', () => showSamples(!U.samples));
+  $('#ucapSampChips').addEventListener('click', e => { const b = e.target.closest('[data-sw]'); if (!b) return; if (U.rec) stopUcap(false); ucapWord(b.dataset.sw); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopUcap(false); });
+})();
+
 const createView = () => ({ gaya: 'style', hasil: 'result' }[cur.arg] || 'kb');
 
 /* ==========================================================================
@@ -1922,7 +2178,7 @@ $('#v-result').addEventListener('click', e => {
 function renderCreate() {
   const v = createView();
   $('#v-kb').hidden = v !== 'kb'; $('#v-style').hidden = v !== 'style'; $('#v-result').hidden = v !== 'result';
-  if (v === 'kb') renderKbView(); else if (v === 'style') renderStyleView(); else renderResultView();
+  if (v === 'kb') renderKbView(); else { stopUcap(true); clearGores(); S.create.ucapLast = null; if (v === 'style') renderStyleView(); else renderResultView(); }
 }
 
 /* ==========================================================================
@@ -2138,6 +2394,7 @@ function openKbSheet() {
   if (!kbBuilt) buildKb();
   refreshKb(false);
   sh.classList.add('open'); $('#kbScrim').classList.add('open'); sh.setAttribute('aria-hidden', 'false'); root.classList.add('lock');
+  applyTool();                                                             // sheet Toko: selalu Ketik
   $('#cartChip').hidden = true;
   requestAnimationFrame(fitMonitor); setTimeout(fitMonitor, 360);
 }
@@ -2146,6 +2403,7 @@ function closeKbSheet(refresh) {
   $('#v-kb').append($('.kbmain'));
   $('#toStyle').hidden = false; $('#kbDone').hidden = true;
   sh.classList.remove('open'); $('#kbScrim').classList.remove('open'); sh.setAttribute('aria-hidden', 'true');
+  applyTool();
   if (!$('#sheet').classList.contains('open')) root.classList.remove('lock');
   if (refresh && screen === 'shop') renderShop();
 }
@@ -2579,6 +2837,7 @@ function bumpIdle() { clearTimeout(idleT); idleT = setTimeout(resetAll, IDLE_MS)
 function resetAll() {
   cancelTween();
   closeMenu(); closeSheet(); closePng(); closeKbSheet(); closeInfo(true); $('#toast').hidden = true;
+  stopUcap(true); clearGores();
   S = fresh(); seqI = 0;
   renderLearn(); setAccordion(false); setAccordion(false, 'komunitas');
   history.replaceState(null, '', location.pathname + location.search);

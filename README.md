@@ -195,3 +195,32 @@ warnaAksara, latar: { tipe: 'polos'|'garis'|'titik', warna, transparan }, rasio:
 | `komunitas-kegiatan` | Gabung komunitas, panel Ajakan (belum ada: bingkai placeholder berlabel) |
 | `aksara-1…6.svg`, `mulut-1…6.svg` | Diagram artikulasi (Pelajari) |
 Foto kemasan dan merchandise (`.jpg`) sudah disertakan; ganti dengan berkas yang sama bila perlu.
+
+## Revisi 10: Gores dan Ucap (layar Kreasikan, papan ketik)
+
+Layar papan ketik (`#v-kb`) punya tiga cara mengisi tulisan. Ketiganya mengisi `S.create.tokens` yang sama, lewat `addToken`, `delToken`, `refreshKb`, batas `D.MAXLEN` (150) dan aturan kapital yang sudah ada.
+Pilih gaya, Hasil, galeri, dan Toko tidak berubah. Sheet papan ketik di Toko (`openKbSheet`) tetap hanya Ketik.
+
+**Tab alat.** `#toolTabs` (Ketik | Gores | Ucap) ada di atas kartu Panduan, di kolom kiri, supaya tinggi monitor tidak berkurang.
+- State: `S.create.tool` (`'ketik' | 'gores' | 'ucap'`).
+- Masuk Kreasikan dari layar lain selalu mulai di Ketik. Kembali dari Pilih gaya mengingat tab terakhir. `resetAll()` (idle 60 detik) mengembalikan ke Ketik, menghentikan mikrofon, dan membersihkan bidang gores.
+- Pindah tab tidak menghapus tulisan. Mendengarkan Ucap dihentikan saat pindah tab, keluar dari layar, atau tab browser tersembunyi.
+- Panel Gores dan Ucap menempati area yang sama dengan `#kbd` (`#kbtool`, papan ketik disembunyikan dengan `visibility:hidden`), jadi tata letak tidak melompat.
+- Panduan (`.gblock[data-guide]`) berganti isi per alat. Tombol "Bantuan" di layar sempit tetap berlaku.
+
+**Gores** (`#goresPad`)
+- Canvas dengan Pointer Events (`touch-action:none`): jari, Apple Pencil, dan mouse. Garis `var(--bg)`, tebal sekitar 1,6% lebar, mengikuti tekanan Pencil bila ada. Titik disimpan ternormalisasi, canvas digambar ulang saat ukuran atau rotasi berubah, dan tajam di layar retina.
+- 0,8 detik setelah jari diangkat muncul 3 kandidat. Goresan baru sebelum itu membatalkan timer. Chip "Lainnya" memutar 3 kandidat berikutnya.
+- **Kandidat adalah contoh rekaan** (`CONTOH REKAAN: belum mengenali bentuk aksara sungguhan`): ciri goresan (jumlah, rasio kotak, panjang jalur, kuadran awal, goresan kecil di sepertiga atas) dijadikan kunci, lalu benih `mulberry32` untuk mengurutkan semua suku kata. Goresan yang sama memberi kandidat yang sama.
+- Tombol: Hapus goresan (hanya bidang), Hapus (menghapus aksara terakhir, tahan untuk mengulang), Spasi.
+
+**Ucap** (`#ucapPad`)
+- Memakai pengenal suara peramban (`SpeechRecognition` / `webkitSpeechRecognition`, `id-ID`, sekali dengar per ketukan). **Butuh internet, izin mikrofon, dan (di iPad) Dikte aktif.** Tidak ada pustaka baru dan tidak ada rekaman yang disimpan.
+- Transkrip → huruf kecil tanpa tanda baca → kata pertama saja → `x`→`ks`, `q`→`k` → `parseLatin` (`e` tetap `e`, `k` akhir tetap `k`). Kata ditambahkan di ujung tulisan, spasi disisipkan otomatis sebelum kata berikutnya.
+- Chip koreksi untuk kata terakhir: `e | ê | è` per huruf e (dengan suku kata sebagai konteks) dan "k → glotal". Chip hilang saat kata berikutnya, pindah tab, atau kata dihapus.
+- Hapus kata terakhir menghapus kata utuh beserta spasi sebelumnya (kata apa pun di ujung tulisan).
+- Tombol mikrofon memakai `data-nodelay` supaya `start()` berjalan di klik asli (syarat Safari).
+- Mikrofon tidak ada, ditolak, tanpa internet, atau tanpa suara: pesan ramah dan baris "Coba contoh kata" (contoh rekaan). Tautan "Coba contoh kata" juga selalu tersedia.
+
+**Uji tanpa suara sungguhan:** di konsol, ganti `window.SpeechRecognition` dengan tiruan yang memanggil `onresult` lalu `onend` (seperti pada skrip uji).
+BUTUH KONFIRMASI ADE: perilaku Ucap dan Dikte di Safari iPad sungguhan perlu diuji langsung.
